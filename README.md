@@ -1,104 +1,105 @@
-# Rental Management – Docker Compose
+# Nhà Trọ: hệ thống quản lý cho thuê phòng trọ
 
-Hệ thống quản lý phòng trọ gồm React (`rent-manager-app`), Spring Boot (`rental-management`) và MySQL, đứng sau một Nginx reverse proxy phân luồng theo domain/subdomain.
+Ứng dụng web kết nối **chủ trọ** và **người thuê**. Chủ trọ đăng phòng, quản lý hợp đồng, bảo trì, doanh thu. Người thuê tìm phòng theo vị trí, xem chi tiết, đánh giá, gửi yêu cầu thuê và nhắn tin trực tiếp với chủ trọ. Quản trị viên duyệt tin đăng và quản lý tài khoản.
+
+Demo: http://nhatro.tavantien.io.vn
+
+## Tính năng
+
+### Người thuê
+- Đăng ký, đăng nhập bằng email hoặc Google / Facebook; xác nhận tài khoản và lấy lại mật khẩu qua email
+- Tìm phòng, xem chi tiết kèm ảnh và vị trí trên Google Maps
+- Bình luận, đánh giá phòng; lưu tin để xem sau; theo dõi chủ trọ
+- Gửi yêu cầu thuê / liên hệ chủ trọ và theo dõi trạng thái yêu cầu
+- Xem danh sách phòng đang thuê
+- Nhắn tin thời gian thực với chủ trọ
+
+### Chủ trọ
+- Đăng, sửa, xoá phòng với nhiều ảnh, giá, tiện ích và vị trí trên bản đồ
+- Quản lý trạng thái phòng: còn trống, đã cho thuê, đã trả phòng
+- Quản lý hợp đồng thuê (đính kèm file hợp đồng)
+- Quản lý bảo trì và chi phí bảo trì
+- Xử lý yêu cầu của người thuê
+- Xuất hoá đơn và biên bản trả phòng ra Excel
+- Thống kê doanh thu theo tháng, biểu đồ tình trạng phòng
+- Nhắn tin với người thuê
+
+### Quản trị viên
+- Duyệt tin đăng phòng trước khi hiển thị công khai
+- Quản lý tài khoản: khoá / mở khoá, phân quyền
+- Gửi email thông báo cho người dùng
+- Thống kê toàn hệ thống
+
+## Công nghệ
+
+| Phần | Công nghệ |
+|---|---|
+| Frontend | React 18, React Router 6, Ant Design, MUI, Bootstrap, Chart.js, Google Maps API, SockJS + STOMP |
+| Backend | Spring Boot 2.7 (Java 11), Spring Security, JWT, OAuth2 (Google, Facebook), Spring Data JPA / Hibernate, WebSocket, Spring Mail |
+| Cơ sở dữ liệu | MySQL 8 |
+| Triển khai | Docker, Docker Compose, Nginx reverse proxy |
+
+## Kiến trúc
 
 ```
-                                    ┌─ Host: nhatro.tavantien.io.vn     → web (React)
-Client ──► :80 reverse-proxy (nginx)┤
-                                    └─ Host: api.nhatro.tavantien.io.vn → api (Spring Boot) ──► db (MySQL 8)
+Trình duyệt ──► nhatro.tavantien.io.vn      ──► React (SPA)
+           └──► api.nhatro.tavantien.io.vn  ──► Spring Boot REST API + WebSocket ──► MySQL
 ```
 
-Chỉ `reverse-proxy` mở cổng ra ngoài. `web`, `api`, `db` nằm trong mạng nội bộ của Docker.
+Frontend gọi API qua REST, xác thực bằng JWT gửi trong header `Authorization`. Chat dùng WebSocket (STOMP qua SockJS) tại `/ws`. File upload (ảnh phòng, hợp đồng, avatar) lưu trên server và phục vụ qua `/image/**`, `/document/**`.
 
-## Cấu trúc
+## Cấu trúc thư mục
 
 ```
 .
+├── rent-manager-app/              Frontend React
+│   └── src/
+│       ├── page/user/             Trang người thuê
+│       ├── page/rentaler/         Trang chủ trọ
+│       ├── page/admin/            Trang quản trị
+│       ├── page/messages/         Nhắn tin
+│       ├── services/              Gọi API (axios, fetch)
+│       └── constants/Connect.js   URL API
+├── rental-management/             Backend Spring Boot
+│   └── src/main/
+│       ├── java/.../controller/   REST API
+│       ├── java/.../services/     Nghiệp vụ
+│       ├── java/.../domain/       Entity, DTO, request/response
+│       ├── java/.../secruity/     JWT, OAuth2
+│       └── resources/             application.yml, dữ liệu khởi tạo, mẫu email
 ├── docker-compose.yml
-├── .env.example
-├── nginx/templates/
-│   ├── default.conf.template   host lạ / truy cập bằng IP → chặn (444)
-│   ├── web.conf.template       DOMAIN      → web
-│   └── api.conf.template       api.DOMAIN  → api
-├── rent-manager-app/           React  → Dockerfile build ra nginx tĩnh
-└── rental-management/          Spring Boot → Dockerfile build ra JRE 11
+└── nginx/templates/
 ```
 
-`${DOMAIN}` trong các file nginx được thay bằng giá trị trong `.env` mỗi khi container khởi động.
+## Phân quyền
 
-## DNS
-
-Trên Cloudflare (zone `tavantien.io.vn`):
-
-| Type | Name         | Value   | Proxy    |
-|------|--------------|---------|----------|
-| A    | `nhatro`     | IP VPS  | DNS only |
-| A    | `api.nhatro` | IP VPS  | DNS only |
-
-Để **DNS only**: SSL miễn phí của Cloudflare không phủ subdomain 2 cấp như `api.nhatro.tavantien.io.vn`.
-
-## Deploy lên VPS
-
-```bash
-curl -fsSL https://get.docker.com | sh
-ufw allow OpenSSH && ufw allow 80/tcp && ufw --force enable
-
-git clone https://github.com/Dev-tap-gym/docker-compose-thuc-chien-1.git
-cd docker-compose-thuc-chien-1
-cp .env.example .env
-sed -i "s|^DB_ROOT_PASSWORD=$|DB_ROOT_PASSWORD=$(openssl rand -hex 16)|; s|^DB_PASSWORD=$|DB_PASSWORD=$(openssl rand -hex 16)|; s|^APP_TOKEN_SECRET=$|APP_TOKEN_SECRET=$(openssl rand -hex 64)|" .env
-
-docker compose up -d --build --wait
-docker compose ps
-```
-
-Mở `http://nhatro.tavantien.io.vn` (web) và `http://api.nhatro.tavantien.io.vn` (api).
-
-## Kiểm tra
-
-```bash
-docker compose exec reverse-proxy sh -c 'for f in /etc/nginx/conf.d/*.conf; do echo "=== $f"; cat $f; done'
-docker compose exec reverse-proxy nginx -t
-
-curl -si http://nhatro.tavantien.io.vn/     | head -5
-curl -si http://api.nhatro.tavantien.io.vn/ | head -5
-curl -si -H "Host: abc.com" http://localhost/
-```
-
-Chưa trỏ DNS thì giả lập bằng header `Host`:
-
-```bash
-curl -si -H "Host: nhatro.tavantien.io.vn"     http://localhost/ | head -5
-curl -si -H "Host: api.nhatro.tavantien.io.vn" http://localhost/ | head -5
-```
-
-## Biến môi trường (`.env`)
-
-| Biến | Bắt buộc | Ý nghĩa |
+| Vai trò | Mã | Đăng nhập tại |
 |---|---|---|
-| `DOMAIN` | ✓ | Domain chính, API chạy ở `api.DOMAIN` |
-| `DB_ROOT_PASSWORD` | ✓ | Mật khẩu root MySQL |
-| `DB_PASSWORD` | ✓ | Mật khẩu user MySQL của app |
-| `APP_TOKEN_SECRET` | ✓ | Khoá ký JWT, tối thiểu 64 ký tự |
-| `DB_USER` | | User MySQL của app, mặc định `rental` |
-| `HTTP_PORT` | | Cổng public, mặc định `80` |
-| `MAIL_USERNAME`, `MAIL_PASSWORD` | | Gmail + App Password để gửi mail xác nhận / quên mật khẩu |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | Đăng nhập Google |
-| `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET` | | Đăng nhập Facebook |
+| Người thuê | `ROLE_USER` | `/login` |
+| Chủ trọ | `ROLE_RENTALER` | `/login-rentaler` |
+| Quản trị viên | `ROLE_ADMIN` | `/login-admin` |
 
-Thiếu biến bắt buộc thì `docker compose` báo lỗi ngay khi chạy.
+## Chạy trên máy để phát triển
 
-## Vận hành
+Yêu cầu: Java 11+, Node.js 18+, MySQL 8.
+
+**Backend** (cổng 8080; database `rental_home` tự tạo khi chạy lần đầu):
 
 ```bash
-docker compose ps
-docker compose logs -f --tail=100 api
-docker compose restart api
-git pull && docker compose up -d --build --wait
+cd rental-management
+DB_USERNAME=root DB_PASSWORD=<mật khẩu MySQL> ./mvnw spring-boot:run
 ```
 
-| Lỗi | Cách xử lý |
-|---|---|
-| `port 80 ... address already in use` | `systemctl disable --now nginx apache2` |
-| `Access denied for user 'rental'` | Volume DB từ bản cũ: `docker compose down -v` rồi `up` lại (mất dữ liệu DB) |
-| Web mở được nhưng gọi API lỗi | Đổi `DOMAIN` xong phải build lại web: `docker compose up -d --build web` |
+**Frontend** (cổng 3000, mặc định gọi API ở `http://localhost:8080`):
+
+```bash
+cd rent-manager-app
+npm install
+npm start
+```
+
+Các biến cấu hình khác (email, Google / Facebook login, JWT secret) xem trong `rental-management/src/main/resources/application.yml` và `.env.example`.
+
+## Triển khai
+
+Chạy toàn bộ hệ thống bằng Docker Compose sau Nginx reverse proxy: xem [DEPLOY.md](DEPLOY.md).

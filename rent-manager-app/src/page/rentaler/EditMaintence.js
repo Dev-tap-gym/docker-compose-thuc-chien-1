@@ -66,7 +66,8 @@ function EditMaintenance(props) {
                 const contract = response;
                 setContractData(prevState => ({
                     ...prevState,
-                    ...contract
+                    ...contract,
+                    files: []
                 }));
                 setRoomId(response.room.id)
             })

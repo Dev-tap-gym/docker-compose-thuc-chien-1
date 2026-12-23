@@ -5,7 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -17,12 +17,8 @@ import com.cntt.rentalmanagement.exception.ResourceNotFoundException;
 import com.cntt.rentalmanagement.repository.UserRepository;
 import com.cntt.rentalmanagement.secruity.CurrentUser;
 import com.cntt.rentalmanagement.secruity.UserPrincipal;
-import com.cntt.rentalmanagement.services.impl.FileStorageServiceImpl;
+import com.cntt.rentalmanagement.services.AuthService;
 import com.cntt.rentalmanagement.services.impl.UserServiceImpl;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
 
 
 @RestController
@@ -32,7 +28,7 @@ public class UserController {
     private UserRepository userRepository;
     
     @Autowired
-    private FileStorageServiceImpl fileStorageServiceImpl;
+    private AuthService authService;
     
     @Autowired
     private UserServiceImpl userServiceImpl;
@@ -61,12 +57,11 @@ public class UserController {
 
     @PostMapping("/{id}")
     @PreAuthorize("hasRole('USER')")
-    public ResponseEntity<?> updateImage(@CurrentUser UserPrincipal userPrincipal, @ModelAttribute MultipartFile image){
-    	String path = fileStorageServiceImpl.storeFile(image);
-        String result = userServiceImpl.updateImageUser(userPrincipal.getId(), path);
-        return new ResponseEntity<String>(result, result.equals("Cập nhật hình ảnh thất bại!!!") == true ? HttpStatus.BAD_REQUEST : HttpStatus.OK);
+    public ResponseEntity<String> updateImage(@RequestParam("image") MultipartFile image) {
+        authService.changeImage(image);
+        return ResponseEntity.ok("Cập nhật hình ảnh thành công!!!");
     }
-    
+
     @PutMapping("/user/update")
     @PreAuthorize("hasRole('USER')")
     public ResponseEntity<?> updateInforUser(@CurrentUser UserPrincipal userPrincipal, @RequestBody User user){

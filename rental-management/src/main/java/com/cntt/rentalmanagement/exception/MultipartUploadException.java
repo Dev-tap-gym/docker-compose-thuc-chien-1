@@ -7,27 +7,41 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.server.ResponseStatusException;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 
 @RestControllerAdvice
 public class MultipartUploadException {
 
+    @ExceptionHandler(RateLimitExceeded.class)
+    public ResponseEntity<MessageResponse> handleRateLimit(RateLimitExceeded e) {
+        long delay = e.getRetryAfterSeconds();
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", Long.toString(delay))
+                .body(MessageResponse.builder()
+                        .message("Quá nhiều yêu cầu. Vui lòng thử lại sau " + delay + " giây.").build());
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<MessageResponse> handleUploadError(ResponseStatusException e) {
+        return ResponseEntity.status(e.getStatus()).body(MessageResponse.builder().message(e.getReason()).build());
+    }
+
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public String handlerFileUpload(MaxUploadSizeExceededException exception, HttpServletRequest httpServletRequest, HttpServletResponse httpServletResponse){
-        return "Dung lượng của file quá 1MB. Mong người dùng kiểm tra lại";
+    public ResponseEntity<MessageResponse> handlerFileUpload(MaxUploadSizeExceededException exception) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body(MessageResponse.builder().message("Tổng dung lượng tải lên vượt quá giới hạn.").build());
     }
 
     @ExceptionHandler({ IllegalArgumentException.class })
-    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ResponseEntity<?> handleException(IllegalArgumentException e) {
-        return ResponseEntity.ok(MessageResponse.builder().message("Đăng nhập để sử dụng chức năng.").build());
+        return ResponseEntity.badRequest().body(MessageResponse.builder().message("Dữ liệu không hợp lệ.").build());
     }
 
     @ExceptionHandler({ BadRequestException.class })
-    @ResponseStatus(HttpStatus.FORBIDDEN)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ResponseEntity<?> handleException(Exception e) {
-        return ResponseEntity.ok(MessageResponse.builder().message("Forbidden.").build());
+        return ResponseEntity.badRequest().body(MessageResponse.builder().message(e.getMessage()).build());
     }
 }

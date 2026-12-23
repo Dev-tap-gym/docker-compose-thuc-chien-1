@@ -11,7 +11,7 @@ import Stack from '@mui/material/Stack';
 import { Button, Comment, Form } from 'semantic-ui-react'
 import 'semantic-ui-css/semantic.min.css'
 import Map from "../rentaler/map/MyMapComponent";
-import { saveBlog, sendEmailForContact } from "../../services/fetch/ApiUtils";
+import { saveBlog, sendRoomInquiry } from "../../services/fetch/ApiUtils";
 import { toast } from "react-toastify";
 
 class RentailHomeDetail extends Component {
@@ -45,7 +45,7 @@ class RentailHomeDetail extends Component {
     handleSubmit = (event) => {
         event.preventDefault();
         const sendEmailRequest = { title: this.state.title, nameOfRentaler: this.state.nameOfRentaler, toEmail: this.state.toEmail, description: this.state.description };
-        sendEmailForContact(sendEmailRequest).then(response => {
+        sendRoomInquiry(sendEmailRequest).then(response => {
             console.log(response.message)
             toast.success(response.message)
             this.setState({

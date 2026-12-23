@@ -44,7 +44,9 @@ public class CustomUserDetailsService implements UserDetailsService {
         User user = userRepository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("User", "id", id)
         );
-
+        if (Boolean.TRUE.equals(user.getIsLocked()) || !Boolean.TRUE.equals(user.getIsConfirmed())) {
+            throw new UsernameNotFoundException("Tài khoản không khả dụng.");
+        }
         return UserPrincipal.create(user);
     }
 }

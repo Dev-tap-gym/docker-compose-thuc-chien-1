@@ -20,6 +20,7 @@ public class Contract extends DateAudit {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    private Long tenantId;
     private String name;
     private String files;
     @Column(name = "name_of_rent")

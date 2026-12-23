@@ -1,57 +1,25 @@
-import React, { useEffect } from "react";
-import { compose, withProps } from "recompose";
-import {
-  withScriptjs,
-  withGoogleMap,
-  GoogleMap,
-  Marker
-} from "react-google-maps";
+import React from "react";
+import { GoogleMap, MarkerF, useJsApiLoader } from "@react-google-maps/api";
 
-const MapComponent = compose(
-  withProps({
-    googleMapURL: `https://maps.googleapis.com/maps/api/js?key=AIzaSyDvF2YFxTxLRUxDRvtkISAma8qICwwsAIY&v=3.exp&libraries=geometry,drawing,places`,
-    loadingElement: <div style={{ height: `100%` }} />,
-    containerElement: <div style={{ height: `400px` }} />,
-    mapElement: <div style={{ height: `100%` }} />
-  }),
-  withScriptjs,
-  withGoogleMap
-)((props) => (
-  <GoogleMap defaultZoom={8} defaultCenter={{ lat: 21.0302655 , lng: 105.7846598 }}>
-    {props.isMarkerShown && (
-      <Marker position={{ lat: 21.0302655 , lng: 105.7846598 }} />
-    )}
-  </GoogleMap>
-));
+const key = process.env.REACT_APP_GOOGLE_MAPS_KEY;
+const libraries = ["places"];
 
-const Map = ({ longitude, latitude }) => {
-  console.log("Lat", latitude, longitude);
+function RoomMap({ center }) {
+  const { isLoaded, loadError } = useJsApiLoader({ googleMapsApiKey: key, libraries });
+  if (loadError) return null;
+  if (!isLoaded) return <p>Đang tải bản đồ…</p>;
+  return (
+    <GoogleMap zoom={15} center={center} mapContainerStyle={{ height: "400px" }}>
+      <MarkerF position={center} />
+    </GoogleMap>
+  );
+}
 
-  useEffect(() => {
-    const script = document.createElement("script");
-    script.src = `https://maps.googleapis.com/maps/api/js?key=AIzaSyDvF2YFxTxLRUxDRvtkISAma8qICwwsAIY&v=3.exp&libraries=geometry,drawing,places`;
-    script.async = true;
-    script.defer = true;
-
-    const handleScriptError = () => {
-      console.error("Error loading Google Maps script.");
-    };
-
-    script.addEventListener("error", handleScriptError);
-
-    document.body.appendChild(script);
-
-    return () => {
-      script.removeEventListener("error", handleScriptError);
-      document.body.removeChild(script);
-    };
-  }, []);
-
-  if (!longitude || !latitude) {
-    return <div>Error: Invalid latitude or longitude.</div>;
+export default function Map({ latitude, longitude }) {
+  if (!latitude && !longitude) return null;
+  if (!key) {
+    return <a href={`https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`}
+        target="_blank" rel="noopener noreferrer">Xem trên Google Maps</a>;
   }
-
-  return <MapComponent isMarkerShown latitude={longitude} longitude={latitude} />;
-};
-
-export default Map;
+  return <RoomMap center={{ lat: Number(latitude), lng: Number(longitude) }} />;
+}

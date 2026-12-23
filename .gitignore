@@ -1,1 +1,4 @@
 .env
+
+/backups/
+/nhatro-vps.tar.gz

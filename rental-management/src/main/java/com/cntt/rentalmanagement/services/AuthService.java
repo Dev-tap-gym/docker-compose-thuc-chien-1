@@ -1,26 +1,21 @@
 package com.cntt.rentalmanagement.services;
 
-
-
-
 import com.cntt.rentalmanagement.domain.payload.request.*;
 import com.cntt.rentalmanagement.domain.payload.response.MessageResponse;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.mail.MessagingException;
-import java.io.IOException;
 import java.net.URI;
 
 public interface AuthService {
-    URI registerAccount(SignUpRequest signUpRequest) throws MessagingException, IOException;
+    URI registerAccount(SignUpRequest signUpRequest);
 
     String login(LoginRequest loginRequest);
 
-    MessageResponse forgotPassword(EmailRequest emailRequest) throws MessagingException, IOException;
+    MessageResponse forgotPassword(EmailRequest emailRequest);
 
     MessageResponse resetPassword(ResetPasswordRequest resetPasswordRequest);
 
-    MessageResponse confirmedAccount(EmailRequest emailRequest);
+    MessageResponse confirmedAccount(String token);
 
     MessageResponse changePassword(ChangePasswordRequest changePasswordRequest);
 

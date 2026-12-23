@@ -2,13 +2,13 @@ package com.cntt.rentalmanagement.services.impl;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.cntt.rentalmanagement.domain.enums.LockedStatus;
@@ -36,7 +36,7 @@ import com.cntt.rentalmanagement.repository.RoomMediaRepository;
 import com.cntt.rentalmanagement.repository.RoomRepository;
 import com.cntt.rentalmanagement.repository.UserRepository;
 import com.cntt.rentalmanagement.services.BaseService;
-import com.cntt.rentalmanagement.services.FileStorageService;
+import com.cntt.rentalmanagement.services.CloudinaryImageService;
 import com.cntt.rentalmanagement.services.RoomService;
 import com.cntt.rentalmanagement.utils.MapperUtils;
 
@@ -48,7 +48,7 @@ public class RoomServiceImpl extends BaseService implements RoomService {
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
     private final LocationRepository locationRepository;
-    private final FileStorageService fileStorageService;
+    private final CloudinaryImageService images;
     private final RoomMediaRepository roomMediaRepository;
     private final CategoryRepository categoryRepository;
     private final AssetRepository assetRepository;
@@ -56,6 +56,7 @@ public class RoomServiceImpl extends BaseService implements RoomService {
     private final MapperUtils mapperUtils;
 
     @Override
+    @Transactional
     public MessageResponse addNewRoom(RoomRequest roomRequest) {
         Location location = locationRepository.
                 findById(roomRequest.getLocationId()).orElseThrow(() -> new BadRequestException("Thành phố chưa tồn tại."));
@@ -75,13 +76,7 @@ public class RoomServiceImpl extends BaseService implements RoomService {
                 getUser(),
                 roomRequest.getStatus());
         roomRepository.save(room);
-        for (MultipartFile file : roomRequest.getFiles()) {
-            String fileName = fileStorageService.storeFile(file);
-            RoomMedia roomMedia = new RoomMedia();
-            roomMedia.setFiles(fileName);
-            roomMedia.setRoom(room);
-            roomMediaRepository.save(roomMedia);
-        }
+        savePhotos(room, roomRequest.getFiles());
 
         for (AssetRequest asset: roomRequest.getAssets()) {
             Asset a = new Asset();
@@ -110,6 +105,7 @@ public class RoomServiceImpl extends BaseService implements RoomService {
     @Override
     public MessageResponse disableRoom(Long id) {
         Room room = roomRepository.findById(id).orElseThrow(() -> new BadRequestException("Thông tin phòng không tồn tại."));
+        requireOwner(room);
         room.setIsLocked(LockedStatus.DISABLE);
         roomRepository.save(room);
         return MessageResponse.builder().message("Bài đăng của phòng đã được ẩn đi.").build();
@@ -119,6 +115,7 @@ public class RoomServiceImpl extends BaseService implements RoomService {
     @Transactional
     public MessageResponse updateRoomInfo(Long id, RoomRequest roomRequest) {
         Room room = roomRepository.findById(id).orElseThrow(() -> new BadRequestException("Thông tin phòng không tồn tại."));
+        requireOwner(room);
         Location location = locationRepository.
                 findById(roomRequest.getLocationId()).orElseThrow(() -> new BadRequestException("Thành phố chưa tồn tại."));
         Category category = categoryRepository.findById(roomRequest.getCategoryId())
@@ -136,15 +133,9 @@ public class RoomServiceImpl extends BaseService implements RoomService {
         room.setStatus(roomRequest.getStatus());
         roomRepository.save(room);
 
-        if (Objects.nonNull(roomRequest.getFiles())) {
+        if (!CollectionUtils.isEmpty(roomRequest.getFiles())) {
             roomMediaRepository.deleteAllByRoom(room);
-            for (MultipartFile file : roomRequest.getFiles()) {
-                String fileName = fileStorageService.storeFile(file);
-                RoomMedia roomMedia = new RoomMedia();
-                roomMedia.setFiles(fileName);
-                roomMedia.setRoom(room);
-                roomMediaRepository.save(roomMedia);
-            }
+            savePhotos(room, roomRequest.getFiles());
         }
 
         assetRepository.deleteAllByRoom(room);
@@ -156,6 +147,15 @@ public class RoomServiceImpl extends BaseService implements RoomService {
             assetRepository.save(a);
         }
         return MessageResponse.builder().message("Cập nhật thông tin thành công").build();
+    }
+
+    private void savePhotos(Room room, List<MultipartFile> files) {
+        for (MultipartFile file : files) {
+            RoomMedia media = new RoomMedia();
+            media.setFiles(images.uploadRoomPhoto(file));
+            media.setRoom(room);
+            roomMediaRepository.save(media);
+        }
     }
 
     @Override
@@ -202,6 +202,7 @@ public class RoomServiceImpl extends BaseService implements RoomService {
     @Override
     public MessageResponse checkoutRoom(Long id) {
         Room room = roomRepository.findById(id).orElseThrow(() -> new BadRequestException("Phòng không còn tồn tại"));
+        requireOwner(room);
         room.setStatus(RoomStatus.CHECKED_OUT);
         roomRepository.save(room);
         return MessageResponse.builder().message("Trả phòng và xuất hóa đơn thành công.").build();

@@ -3,12 +3,12 @@ package com.cntt.rentalmanagement.controller;
 import com.cntt.rentalmanagement.domain.payload.request.RoleRequest;
 import com.cntt.rentalmanagement.domain.payload.request.SendEmailRequest;
 import com.cntt.rentalmanagement.services.AccountService;
+import com.cntt.rentalmanagement.services.RateLimits;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import javax.validation.Valid;
 import org.springframework.web.bind.annotation.*;
-
-import javax.mail.MessagingException;
-import java.io.IOException;
 
 @RestController
 @RequestMapping("/account")
@@ -16,44 +16,46 @@ import java.io.IOException;
 public class AccountController {
 
     private final AccountService accountService;
+    private final RateLimits limits;
 
     @GetMapping
-    private ResponseEntity<?> getAllAccount(@RequestParam(required = false) String keyword,
+    public ResponseEntity<?> getAllAccount(@RequestParam(required = false) String keyword,
                                             @RequestParam Integer pageNo,
                                             @RequestParam Integer pageSize) {
         return ResponseEntity.ok(accountService.getAllAccount(keyword,pageNo,pageSize));
     }
 
     @GetMapping("/customer")
-    private ResponseEntity<?> getAllAccountForCustomer(@RequestParam(required = false) String keyword,
+    public ResponseEntity<?> getAllAccountForCustomer(@RequestParam(required = false) String keyword,
                                             @RequestParam Integer pageNo,
                                             @RequestParam Integer pageSize) {
-        return ResponseEntity.ok(accountService.getAllAccount(keyword,pageNo,pageSize));
+        return ResponseEntity.ok(accountService.publicOwners(pageNo,pageSize));
     }
 
     @GetMapping("/{id}")
-    private ResponseEntity<?> getAccountById(@PathVariable Long id) {
+    public ResponseEntity<?> getAccountById(@PathVariable Long id) {
         return ResponseEntity.ok(accountService.getAccountById(id));
     }
 
     @PostMapping("/send-email/{id}")
-    private ResponseEntity<?> sendEmail(@PathVariable Long id, @RequestBody SendEmailRequest sendEmailRequest) throws MessagingException, IOException {
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> sendEmail(@PathVariable Long id, @Valid @RequestBody SendEmailRequest sendEmailRequest) {
         return ResponseEntity.ok(accountService.sendEmailForRentaler(id, sendEmailRequest));
     }
 
     @PostMapping("/send-mail/contact")
-    private ResponseEntity<?> sendEmailForContact(@RequestBody SendEmailRequest sendEmailRequest) throws MessagingException, IOException {
+    public ResponseEntity<?> sendEmailForContact(@Valid @RequestBody SendEmailRequest sendEmailRequest) {
+        limits.contactEmail(sendEmailRequest.getToEmail());
         return ResponseEntity.ok(accountService.sendEmailForRentaler(sendEmailRequest));
     }
 
     @PostMapping("/send-mail-rentaler")
-    private ResponseEntity<?> sendEmailForRentaler(@RequestBody SendEmailRequest sendEmailRequest) throws MessagingException, IOException {
+    public ResponseEntity<?> sendEmailForRentaler(@Valid @RequestBody SendEmailRequest sendEmailRequest) {
         return ResponseEntity.ok(accountService.sendEmailOfCustomer(sendEmailRequest));
     }
 
-
     @PostMapping("/{id}/authorization")
-    private ResponseEntity<?> divideAuthorization(@PathVariable Long id, @RequestBody RoleRequest roleRequest) {
+    public ResponseEntity<?> divideAuthorization(@PathVariable Long id, @RequestBody RoleRequest roleRequest) {
         return ResponseEntity.ok(accountService.divideAuthorization(id, roleRequest));
     }
 }

@@ -1,3 +1,4 @@
+import ImageInput from "../../common/ImageInput";
 import { useState } from "react";
 import Nav from "./Nav";
 import SidebarNav from "./SidebarNav";
@@ -23,36 +24,12 @@ const ProfileRentaler = (props) => {
 
 
 
-    const onFileChange = (event) => {
-        const file = event.target.files[0];
-        if (file) {
-            // Perform file validation
-            const allowedTypes = ["image/jpeg", "image/png"];
-            const maxFileSize = 1 * 1024 * 1024; // 1MB
-
-            // Check file type
-            if (!allowedTypes.includes(file.type)) {
-                toast.error("Only JPEG and PNG images are allowed.");
-                return;
-            }
-
-            // Check file size
-            if (file.size > maxFileSize) {
-                toast.error("File size exceeds the maximum limit of 1MB.");
-                return;
-            }
-
-            setImageFile(file);
-        }
-    };
-
-
-
     const handleSubmit = (event) => {
+        const form = event.currentTarget;
 
         // Prepare data for updating the user profile
         const formData = new FormData();
-        formData.append('file', imageFile);
+        if (imageFile) formData.append('file', imageFile);
         formData.append('zalo', zalo);
         formData.append('facebook', facebook)
 
@@ -60,11 +37,12 @@ const ProfileRentaler = (props) => {
         // Handle form submission
 
         AuthService.uploadProfile(formData).then(response => {
-            toast.success(response.message);
+            setImageFile(null);
+            form.elements.file.value = "";
             toast.success("Cập nhật thông tin cá nhân thành công.");
             props.loadCurrentUser();
         }).catch(error => {
-            toast.error((error && error.message) || 'Oops! Có điều gì đó xảy ra. Vui lòng thử lại!');
+            toast.error(error.response?.data?.message || error.message || 'Oops! Có điều gì đó xảy ra. Vui lòng thử lại!');
         }
         )
 
@@ -136,7 +114,7 @@ const ProfileRentaler = (props) => {
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Tải Hình Ảnh</label>
-                                    <input class="form-control" accept=".png, .jpeg" type="file" onChange={onFileChange} />
+                                    <ImageInput onSelect={files => setImageFile(files[0])} />
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label" for="inputAddress">Liện hệ Zalo </label>

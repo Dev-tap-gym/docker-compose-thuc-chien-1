@@ -17,6 +17,7 @@ public class Request {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    private Long customerId;
     private String name;
     private String phoneNumber;
     private String description;

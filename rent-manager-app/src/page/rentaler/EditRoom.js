@@ -1,3 +1,4 @@
+import ImageInput from "../../common/ImageInput";
 import { Navigate, useParams } from 'react-router-dom';
 import Nav from './Nav';
 import SidebarNav from './SidebarNav';
@@ -23,7 +24,8 @@ function EditRoom(props) {
         assets: [
             { name: '', number: '' }
         ],
-        files: []
+        files: [],
+        roomMedia: []
     });
 
     const handleInputChange = (event) => {
@@ -51,10 +53,10 @@ function EditRoom(props) {
         }));
     };
 
-    const handleFileChange = (event) => {
+    const handleFileChange = (files) => {
         setRoomData(prevState => ({
             ...prevState,
-            files: [...prevState.files, ...event.target.files]
+            files: files.length ? [...prevState.files, ...files] : []
         }));
     };
 
@@ -64,11 +66,14 @@ function EditRoom(props) {
                 const room = response;
                 setRoomData(prevState => ({
                     ...prevState,
-                    ...room
+                    ...room,
+                    roomMedia: room.roomMedia ?? [],
+                    locationId: room.location?.id ?? 0,
+                    categoryId: room.category?.id ?? 0
                 }));
             })
             .catch(error => {
-                toast.error((error && error.message) || 'Oops! Có điều gì đó xảy ra. Vui lòng thử lại!');
+                toast.error(error.response?.data?.message || error.message || 'Oops! Có điều gì đó xảy ra. Vui lòng thử lại!');
             });
     }, [id]);
 
@@ -84,7 +89,7 @@ function EditRoom(props) {
 
     const handleSubmit = (event) => {
         event.preventDefault();
-        console.log("SUBMIT")
+        const form = event.currentTarget;
 
         const formData = new FormData();
         formData.append('title', roomData.title);
@@ -104,12 +109,18 @@ function EditRoom(props) {
             formData.append(`files`, file);
         });
         RoomService.updateRoom(id, formData)
-            .then(response => {
-                toast.success(response.message);
+            .then(() => {
                 toast.success("Cập nhật thông tin phòng thành công.");
+                if (roomData.files.length) {
+                    form.elements.files.value = "";
+                    setRoomData(prev => ({ ...prev, files: [] }));
+                    return getRoom(id).then(room => {
+                        setRoomData(prev => ({ ...prev, roomMedia: room.roomMedia ?? [] }));
+                    });
+                }
             })
             .catch(error => {
-                toast.error((error && error.message) || 'Oops! Có điều gì đó xảy ra. Vui lòng thử lại!');
+                toast.error(error.response?.data?.message || error.message || 'Oops! Có điều gì đó xảy ra. Vui lòng thử lại!');
             });
 
         console.log(roomData);
@@ -170,7 +181,7 @@ function EditRoom(props) {
                                         <div className="mb-3 col-md-6">
                                             <label className="form-label" htmlFor="address">Địa Chỉ</label>
                                             {/* <input type="text" className="form-control" id="address" name="address" value={roomData.address} onChange={handleInputChange} /> */}
-                                            <PlacesWithStandaloneSearchBox latLong={setLatLong} />
+                                            <PlacesWithStandaloneSearchBox address={roomData.address} latLong={setLatLong} />
                                         </div>
 
                                         <div className="mb-3 col-md-6">
@@ -187,10 +198,11 @@ function EditRoom(props) {
                                         <div className="mb-3">
                                             <label className="form-label">Tải Hình Ảnh</label>
                                             <br/>
-                                            {roomData.roomMedia.map((media, index) => (
-                                                <img src={media.files} style={{width : "10%", marginLeft : "10px", border: "1px"}}/>
+                                            {roomData.roomMedia.map(media => (
+                                                <img key={media.id} alt="Ảnh phòng" src={media.files} style={{width : "10%", marginLeft : "10px", border: "1px"}}/>
                                             ))}
-                                            <input className="form-control" type="file" name="files" multiple onChange={handleFileChange} />
+                                            <p>Chọn ảnh mới để thay toàn bộ ảnh hiện tại. Để trống nếu muốn giữ ảnh cũ.</p>
+                                            <ImageInput multiple onSelect={handleFileChange} />
                                         </div>
                                     </div>
                                     <div className="card-header">

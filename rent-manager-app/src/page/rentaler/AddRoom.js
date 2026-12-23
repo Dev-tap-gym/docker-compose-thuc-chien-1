@@ -1,3 +1,4 @@
+import ImageInput from "../../common/ImageInput";
 import { Navigate } from 'react-router-dom';
 import Nav from './Nav';
 import SidebarNav from './SidebarNav';
@@ -49,10 +50,10 @@ function AddRoom(props) {
         }));
     };
 
-    const handleFileChange = (event) => {
+    const handleFileChange = (files) => {
         setRoomData(prevState => ({
             ...prevState,
-            files: [...prevState.files, ...event.target.files]
+            files: files.length ? [...prevState.files, ...files] : []
         }));
     };
 
@@ -66,6 +67,7 @@ function AddRoom(props) {
       };
 
     const handleSubmit = (event) => {
+        const form = event.currentTarget;
         event.preventDefault();
 
         const formData = new FormData();
@@ -89,7 +91,7 @@ function AddRoom(props) {
         console.log(formData.getAll)
         RoomService.addNewRoom(formData)
             .then(response => {
-                toast.success(response.message);
+                form.elements.files.value = "";
                 toast.success("Đăng tin thành công!!")
 
             })
@@ -112,7 +114,7 @@ function AddRoom(props) {
                 });
             })
             .catch(error => {
-                toast.error((error && error.message) || 'Oops! Có điều gì đó xảy ra. Vui lòng thử lại!');
+                toast.error(error.response?.data?.message || error.message || 'Oops! Có điều gì đó xảy ra. Vui lòng thử lại!');
             });
 
         console.log(roomData);
@@ -173,7 +175,7 @@ function AddRoom(props) {
                                         <div className="mb-3 col-md-6">
                                             <label className="form-label" htmlFor="address">Địa Chỉ</label>
                                             {/* <input type="text" className="form-control" id="address" name="address" value={roomData.address} onChange={handleInputChange} /> */}
-                                            <PlacesWithStandaloneSearchBox latLong={setLatLong} />
+                                            <PlacesWithStandaloneSearchBox address={roomData.address} latLong={setLatLong} />
                                         </div>
 
 
@@ -190,7 +192,7 @@ function AddRoom(props) {
                                     <div className="row">
                                         <div className="mb-3">
                                             <label className="form-label">Tải Hình Ảnh</label>
-                                            <input className="form-control" type="file" name="files" multiple onChange={handleFileChange} />
+                                            <ImageInput multiple onSelect={handleFileChange} />
                                         </div>
                                     </div>
                                     <div className="card-header">

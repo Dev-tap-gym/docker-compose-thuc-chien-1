@@ -1,82 +1,67 @@
 package com.cntt.rentalmanagement.controller;
 
+import com.cntt.rentalmanagement.domain.models.Room;
+import com.cntt.rentalmanagement.repository.ContractRepository;
+import com.cntt.rentalmanagement.repository.MaintenanceRepository;
+import com.cntt.rentalmanagement.secruity.CurrentUser;
+import com.cntt.rentalmanagement.secruity.UserPrincipal;
 import com.cntt.rentalmanagement.services.FileStorageService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.tika.Tika;
-import org.apache.tika.exception.TikaException;
 import org.springframework.core.io.Resource;
 import org.springframework.http.*;
-import org.springframework.util.StreamUtils;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
-
-import javax.servlet.http.HttpServletRequest;
 import java.io.IOException;
+import java.io.InputStream;
+import java.util.Set;
 
 @RestController
 @RequiredArgsConstructor
-@Slf4j
 public class FileController {
+    private final FileStorageService storage;
+    private final ContractRepository contracts;
+    private final MaintenanceRepository maintenance;
+    private final Tika tika = new Tika();
 
-    private final FileStorageService fileStorageService;
+    @GetMapping("/document/contract/{id}")
+    public ResponseEntity<Resource> contract(@PathVariable Long id, @CurrentUser UserPrincipal user) throws IOException {
+        var item = contracts.findById(id).orElseThrow(FileController::notFound);
+        return pdf(item.getRoom(), item.getFiles(), user);
+    }
 
+    @GetMapping("/document/maintenance/{id}")
+    public ResponseEntity<Resource> maintenance(@PathVariable Long id, @CurrentUser UserPrincipal user) throws IOException {
+        var item = maintenance.findById(id).orElseThrow(FileController::notFound);
+        return pdf(item.getRoom(), item.getFiles(), user);
+    }
 
-
-    @GetMapping("/view-file/{fileName:.+}")
-    public ResponseEntity<Resource> downloadFile(@PathVariable String fileName, HttpServletRequest request) {
-        // Load file as Resource
-        Resource resource = fileStorageService.loadFileAsResource(fileName);
-
-        // Try to determine file's content type
-        String contentType = null;
-        try {
-            contentType = request.getServletContext().getMimeType(resource.getFile().getAbsolutePath());
-        } catch (IOException ex) {
-            log.info("Could not determine file type.");
-        }
-
-        if (contentType == null) {
-            contentType = "application/octet-stream";
-        }
-
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(contentType))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + resource.getFilename() + "\"")
-                .body(resource);
+    private ResponseEntity<Resource> pdf(Room room, String stored, UserPrincipal user) throws IOException {
+        if (!room.getUser().getId().equals(user.getId()) || stored == null) throw notFound();
+        // Older records contain an absolute URL. Only use its final filename.
+        String filename = stored.substring(stored.lastIndexOf('/') + 1);
+        Resource file = storage.loadFileAsResource(filename);
+        if (!"application/pdf".equals(detect(file))) throw notFound();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .contentType(MediaType.APPLICATION_PDF).body(file);
     }
 
     @GetMapping("/image/{filename:.+}")
-    public ResponseEntity<Resource> getImage(@PathVariable String filename) throws IOException {
-        Resource resource = fileStorageService.loadFileAsResource(filename);
-        if (!resource.exists()) {
-            return ResponseEntity.notFound().build();
+    public ResponseEntity<Resource> legacyImage(@PathVariable String filename) throws IOException {
+        Resource file = storage.loadFileAsResource(filename);
+        String type = detect(file);
+        if (!Set.of("image/jpeg", "image/png", "image/webp", "image/gif").contains(type)) throw notFound();
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(type)).body(file);
+    }
+
+    private String detect(Resource file) throws IOException {
+        try (InputStream in = file.getInputStream()) {
+            return tika.detect(in);
         }
-        HttpHeaders headers = new HttpHeaders();
-        headers.add(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"");
-        return ResponseEntity.ok()
-                .headers(headers)
-                .contentType(MediaType.IMAGE_JPEG)
-                .body(resource);
     }
 
-    @GetMapping("/document/{filename:.+}")
-    public ResponseEntity<byte[]> getDocument(@PathVariable String filename) throws IOException, TikaException {
-        Resource resource = fileStorageService.loadFileAsResource(filename);
-
-        Tika tika = new Tika();
-        String mimeType = tika.detect(resource.getFile());
-
-        byte[] bytes = StreamUtils.copyToByteArray(resource.getInputStream());
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.valueOf(mimeType));
-        headers.setContentDisposition(ContentDisposition.builder("inline")
-                .filename(resource.getFilename()).build());
-
-        return new ResponseEntity<>(bytes, headers, HttpStatus.OK);
+    private static ResponseStatusException notFound() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
-
 }

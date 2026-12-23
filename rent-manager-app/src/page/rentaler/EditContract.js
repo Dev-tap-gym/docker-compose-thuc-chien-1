@@ -1,3 +1,4 @@
+import DocumentButton from "../../common/DocumentButton";
 import { Navigate, useParams } from 'react-router-dom';
 import Nav from './Nav';
 import SidebarNav from './SidebarNav';
@@ -72,7 +73,8 @@ function EditContract(props) {
                 const contract = response;
                 setContractData(prevState => ({
                     ...prevState,
-                    ...contract
+                    ...contract,
+                    files: []
                 }));
                 setRoomId(response.room.id)
             })
@@ -152,9 +154,7 @@ function EditContract(props) {
                                         <div className="mb-3">
                                             <label className="form-label">Tải File Hợp Đồng</label> <br />
                                             <h6 className="card-subtitle text-muted">Tải mẫu hợp đồng để tạo hợp đồng với người thuê và đẩy lên lưu trữ trên hệ thống. Sau đó chuyển sang file .pdf để upload.<a href='https://image.luatvietnam.vn/uploaded/Others/2021/04/08/hop-dong-thue-nha-o_2810144434_2011152916_0804150405.doc'>Tải Mẫu</a></h6>
-                                            <button type="button" class="btn btn-outline-success" style={{marginBottom: "10px"}}>
-                                                <a href={contractData.files} target="_blank">Xem Hợp Đồng</a>
-                                            </button>
+                                            <DocumentButton type="contract" id={id} />
                                             <input className="form-control" id="fileInput" type="file" accept=".pdf" name="files" multiple onChange={handleFileChange} />
                                         </div>
                                     </div>

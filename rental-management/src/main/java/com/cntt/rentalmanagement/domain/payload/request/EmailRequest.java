@@ -9,6 +9,7 @@ import javax.validation.constraints.Email;
 @Setter
 public class EmailRequest {
 
+    @javax.validation.constraints.NotBlank
     @Email
     private String email;
 }

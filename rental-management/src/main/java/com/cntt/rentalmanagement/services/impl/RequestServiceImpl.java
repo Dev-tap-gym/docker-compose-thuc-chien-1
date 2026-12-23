@@ -34,6 +34,7 @@ public class RequestServiceImpl extends BaseService implements RequestService {
     @Override
     public MessageResponse changeStatusOfRequest(Long id) {
         Request request = requestRepository.findById(id).orElseThrow(() -> new BadRequestException("Yêu cầu này không tồn tại"));
+        requireOwner(request.getRoom());
         request.setIsAnswer(Boolean.TRUE);
         requestRepository.save(request);
         return MessageResponse.builder().message("Yêu cầu đã được xử lý").build();
@@ -41,20 +42,23 @@ public class RequestServiceImpl extends BaseService implements RequestService {
 
     @Override
     public RequireResponse getRequest(Long id) {
-        return mapperUtils.convertToResponse(requestRepository.findById(id).orElseThrow(() -> new BadRequestException("Yêu cầu này không tồn tại")), RequireResponse.class);
+        Request item = requestRepository.findById(id).orElseThrow(() -> new BadRequestException("Yêu cầu không tồn tại."));
+        requireOwner(item.getRoom());
+        return mapperUtils.convertToResponse(item, RequireResponse.class);
     }
 
     @Override
     public Page<RequireResponse> getRequestOfCustomer(String keyword, String phone, Integer pageNo, Integer pageSize) {
         int page = pageNo == 0 ? pageNo : pageNo - 1;
         Pageable pageable = PageRequest.of(page, pageSize);
-        return mapperUtils.convertToResponsePage(requestRepository.searchingOfRequest(keyword,phone,pageable),RequireResponse.class, pageable);
+        return mapperUtils.convertToResponsePage(requestRepository.findForCustomer(getUserId(), keyword, pageable),RequireResponse.class, pageable);
     }
 
     @Override
     public MessageResponse addRequest(RequestRequest request) {
         Room room = roomRepository.findById(request.getRoomId()).orElseThrow(() -> new BadRequestException("Thông tin phòng không tồn tại."));
         Request result = new Request(request.getNameOfRent(),request.getPhone(),request.getDescription(), room);
+        result.setCustomerId(getUserId());
         result.setIsAnswer(false);
         requestRepository.save(result);
         return MessageResponse.builder().message("Gửi yêu cầu thành công.").build();

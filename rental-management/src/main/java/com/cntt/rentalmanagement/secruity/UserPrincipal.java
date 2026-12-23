@@ -14,6 +14,9 @@ import java.util.stream.Collectors;
 public class UserPrincipal implements OAuth2User, UserDetails {
     private Long id;
     private String email;
+    private int sessionVersion;
+
+    public int getSessionVersion() { return sessionVersion; }
     private String password;
     private Collection<? extends GrantedAuthority> authorities;
     private Map<String, Object> attributes;
@@ -30,12 +33,14 @@ public class UserPrincipal implements OAuth2User, UserDetails {
                 new SimpleGrantedAuthority(role.getName().name())
         ).collect(Collectors.toList());
 
-        return new UserPrincipal(
+        UserPrincipal principal = new UserPrincipal(
                 user.getId(),
                 user.getEmail(),
                 user.getPassword(),
                 authorities
         );
+        principal.sessionVersion = user.getSessionVersion() == null ? 0 : user.getSessionVersion();
+        return principal;
     }
 
     public static UserPrincipal create(User user, Map<String, Object> attributes) {

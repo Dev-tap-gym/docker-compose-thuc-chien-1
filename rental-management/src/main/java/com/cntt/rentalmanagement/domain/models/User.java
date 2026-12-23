@@ -66,6 +66,22 @@ public class User extends DateAudit {
 	@JsonIgnore
 	private String password;
 
+    @JsonIgnore
+    @Column(length = 43, unique = true)
+    private String emailTokenHash;
+
+    @JsonIgnore
+    private java.time.Instant emailTokenExpiresAt;
+
+    @JsonIgnore
+    private Integer sessionVersion = 0;
+
+    public void revokeSessions() {
+        sessionVersion = sessionVersion == null ? 1 : sessionVersion + 1;
+        emailTokenHash = null;
+        emailTokenExpiresAt = null;
+    }
+
 	@NotNull
 	@Enumerated(EnumType.STRING)
 	private AuthProvider provider;

@@ -42,7 +42,7 @@ public class MaintenanceController {
     public ResponseEntity<?> editMaintenance(@PathVariable Long id, @RequestParam String maintenanceDate,
                                                @RequestParam BigDecimal price,
                                                @RequestParam Long roomId,
-                                               @RequestParam List<MultipartFile> files){
+                                               @RequestParam(required = false) List<MultipartFile> files){
         return ResponseEntity.ok(maintenanceService.editMaintenance(id, maintenanceDate, price, roomId, files));
     }
 

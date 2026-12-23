@@ -1,6 +1,6 @@
 import React from "react";
 import './ForgotPassword.css';
-import {  useNavigate, useLocation } from 'react-router-dom';
+import {  useLocation } from 'react-router-dom';
 import { useState } from "react";
 import { resetPassword } from "../services/fetch/ApiUtils";
 import { toast } from "react-toastify";
@@ -38,10 +38,9 @@ function ResetPassword() {
 
 
 function ForgotPasswordForm() {
-    const history = useNavigate();
     const location = useLocation();
     const [formState, setFormState] = useState({
-        email: '',
+        token: location.hash.slice(1),
         password: '',
         confirmedPassword: ''
     });
@@ -53,8 +52,7 @@ function ForgotPasswordForm() {
 
         setFormState(prevState => ({
             ...prevState,
-            [inputName]: inputValue,
-            email: location.pathname.substring(16)
+            [inputName]: inputValue
         }));
     };
 
@@ -66,7 +64,8 @@ function ForgotPasswordForm() {
         resetPassword(resetPasswordRequest)
         .then(response => {
             toast.success(response.message);
-            history("/");
+            localStorage.removeItem("accessToken");
+            window.location.replace("/login");
         }).catch(error => {
             toast.error((error && error.message) || 'Oops! Có điều gì đó xảy ra. Vui lòng thử lại!');
         });
@@ -77,11 +76,11 @@ function ForgotPasswordForm() {
         <form onSubmit={handleSubmit}>
             <div className="form-group first">
                 <span>Mật khẩu mới*</span>
-                <input type="password" className="form-control" name="password" value={formState.password} onChange={handleInputChange} required />
+                <input type="password" autoComplete="new-password" minLength={8} maxLength={72} className="form-control" name="password" value={formState.password} onChange={handleInputChange} required />
             </div>
             <div className="form-group first">
                 <span>Xác nhận mật khẩu*</span>
-                <input type="password" className="form-control" name="confirmedPassword" value={formState.confirmedPassword} onChange={handleInputChange} required />
+                <input type="password" autoComplete="new-password" minLength={8} maxLength={72} className="form-control" name="confirmedPassword" value={formState.confirmedPassword} onChange={handleInputChange} required />
             </div>
             <input type="submit" value="Lưu thay đổi" className="btn text-white btn-block btn-primary" />
         </form>

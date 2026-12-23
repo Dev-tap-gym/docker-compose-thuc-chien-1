@@ -11,6 +11,7 @@ import com.cntt.rentalmanagement.secruity.oauth2.OAuth2AuthenticationSuccessHand
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.BeanIds;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
@@ -103,28 +104,21 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                 .authenticationEntryPoint(new RestAuthenticationEntryPoint())
                 .and()
                 .authorizeRequests()
-                .antMatchers("/",
-                		"/send",
-                		"/ws/**",
-                		"/room/**",
-                        "/error",
-                        "/favicon.ico",
-                        "/**/*.png",
-                        "/**/*.gif",
-                        "/**/*.svg",
-                        "/**/*.jpg",
-                        "/**/*.html",
-                        "/**/*.css",
-                        "/**/*.js")
-                .permitAll()
-                .antMatchers("/auth/**", "/oauth2/**", "/export-bill/**", "/customer/room/**",
-                        "/account/send-mail/contact",
-                        "/account/customer/**","/room/{userId}/rentaler/**","/account/{id}/**",
-                        "/request/customer",
-                        "/view-file/**",
-                        "/document/**",
-                        "/image/**")
-                .permitAll()
+                .antMatchers("/error", "/ws/**", "/oauth2/**").permitAll()
+                .antMatchers(HttpMethod.POST, "/auth/login", "/auth/signup", "/auth/forgot-password",
+                        "/auth/reset-password", "/auth/confirmed", "/account/send-mail/contact").permitAll()
+                .antMatchers("/auth/*/locked", "/account/*/authorization", "/account/send-email/*",
+                        "/account", "/room/all", "/room/*/approve", "/statistical/admin").hasRole("ADMIN")
+                .antMatchers(HttpMethod.DELETE, "/room/*").hasRole("ADMIN")
+                .antMatchers(HttpMethod.POST, "/room/*/comments").authenticated()
+                .antMatchers("/room/rent-home", "/room", "/maintenance/**", "/document/**", "/statistical/**")
+                        .hasRole("RENTALER")
+                .antMatchers(HttpMethod.GET, "/", "/health", "/image/*", "/room/*", "/room/*/comments",
+                        "/room/*/rentaler", "/customer/room", "/account/customer", "/account/*").permitAll()
+                .antMatchers("/room/**").hasRole("RENTALER")
+                .antMatchers(HttpMethod.GET, "/contract/customer", "/contract/*", "/request/customer").authenticated()
+                .antMatchers(HttpMethod.POST, "/request").authenticated()
+                .antMatchers("/contract/**", "/request/**").hasRole("RENTALER")
                 .anyRequest()
                 .authenticated()
                 .and()

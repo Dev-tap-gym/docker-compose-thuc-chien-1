@@ -6,29 +6,19 @@ import com.cntt.rentalmanagement.domain.models.User;
 import com.cntt.rentalmanagement.domain.payload.request.RoleRequest;
 import com.cntt.rentalmanagement.domain.payload.request.SendEmailRequest;
 import com.cntt.rentalmanagement.domain.payload.response.MessageResponse;
-import com.cntt.rentalmanagement.domain.payload.response.UserResponse;
 import com.cntt.rentalmanagement.exception.BadRequestException;
 import com.cntt.rentalmanagement.repository.RoleRepository;
 import com.cntt.rentalmanagement.repository.UserRepository;
 import com.cntt.rentalmanagement.services.AccountService;
-import com.cntt.rentalmanagement.utils.MapperUtils;
+import com.cntt.rentalmanagement.services.BrevoMailService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
-import org.springframework.util.ResourceUtils;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
-import javax.mail.MessagingException;
-import javax.mail.internet.InternetAddress;
-import javax.mail.internet.MimeMessage;
-import java.io.File;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -36,8 +26,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class AccountServiceImpl implements AccountService {
     private final UserRepository userRepository;
-    private final MapperUtils mapperUtils;
-    private final JavaMailSender mailSender;
+    private final BrevoMailService mail;
     private final RoleRepository roleRepository;
 
     @Override
@@ -48,20 +37,35 @@ public class AccountServiceImpl implements AccountService {
     }
 
     @Override
-    public User getAccountById(Long id) {
-        return userRepository.findById(id).orElseThrow(() -> new BadRequestException("Tài khoản không tồn tại"));
+    public Page<User> publicOwners(Integer pageNo, Integer pageSize) {
+        return userRepository.publicOwners(PageRequest.of(Math.max(0, pageNo - 1), pageSize));
     }
 
     @Override
-    public MessageResponse sendEmailForRentaler(Long id, SendEmailRequest sendEmailRequest) throws MessagingException, IOException {
-        sendEmailFromTemplate(sendEmailRequest);
+    public User getAccountById(Long id) {
+        boolean admin = org.springframework.security.core.context.SecurityContextHolder.getContext()
+                .getAuthentication().getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        return userRepository.findById(id)
+                .filter(u -> admin || (Boolean.TRUE.equals(u.getIsConfirmed()) && Boolean.FALSE.equals(u.getIsLocked())
+                        && u.getRoles().stream().anyMatch(r -> r.getName() == RoleName.ROLE_RENTALER)))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    @Override
+    public MessageResponse sendEmailForRentaler(Long id, SendEmailRequest sendEmailRequest) {
+        mail.sendMessage(sendEmailRequest.getToEmail(), sendEmailRequest.getNameOfRentaler(),
+                sendEmailRequest.getTitle(), sendEmailRequest.getDescription(), null);
         return MessageResponse.builder().message("Gửi mail thành công").build();
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional
     public MessageResponse divideAuthorization(Long id, RoleRequest roleRequest) {
         User user = userRepository.findById(id).orElseThrow(() -> new BadRequestException("Tài khoản không tồn tại"));
-        userRepository.deleteRoleOfAccount(user.getId());
+        if (user.getRoles().stream().anyMatch(r -> r.getName() == RoleName.ROLE_ADMIN)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        user.revokeSessions();
         if (roleRequest.getRoleName().equals("RENTALER")) {
             Role userRole = roleRepository.findByName(RoleName.ROLE_RENTALER)
                     .orElseThrow(() -> new IllegalArgumentException("User Role not set."));
@@ -82,80 +86,19 @@ public class AccountServiceImpl implements AccountService {
     }
 
     @Override
-    public MessageResponse sendEmailForRentaler(SendEmailRequest sendEmailRequest) throws MessagingException, IOException {
-        sendEmailFromTemplateForContact(sendEmailRequest);
-        return MessageResponse.builder().message("Liện hệ đã được gửi thành công").build();
+    public MessageResponse sendEmailForRentaler(SendEmailRequest sendEmailRequest) {
+        mail.sendContact(sendEmailRequest.getNameOfRentaler(), sendEmailRequest.getTitle(),
+                sendEmailRequest.getDescription(), sendEmailRequest.getToEmail());
+        return MessageResponse.builder().message("Liên hệ đã được gửi thành công").build();
     }
 
     @Override
-    public MessageResponse sendEmailOfCustomer(SendEmailRequest sendEmailRequest) throws MessagingException, IOException {
-        sendEmailFromTemplateForCustomer(sendEmailRequest);
+    public MessageResponse sendEmailOfCustomer(SendEmailRequest sendEmailRequest) {
+        User owner = userRepository.findByEmail(sendEmailRequest.getToEmail())
+                .filter(user -> user.getRoles().stream().anyMatch(role -> role.getName() == RoleName.ROLE_RENTALER))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chủ trọ không hợp lệ."));
+        mail.sendMessage(owner.getEmail(), sendEmailRequest.getNameOfRentaler(), "Tin thuê phòng",
+                sendEmailRequest.getDescription(), sendEmailRequest.getTitle());
         return MessageResponse.builder().message("Liên hệ thành công.").build();
-    }
-
-
-    public void sendEmailFromTemplate(SendEmailRequest sendEmailRequest) throws MessagingException, IOException {
-        MimeMessage message = mailSender.createMimeMessage();
-
-        message.setFrom(new InternetAddress("trungdang82678@gmail.com"));
-        message.setRecipients(MimeMessage.RecipientType.TO, sendEmailRequest.getToEmail());
-        message.setSubject(sendEmailRequest.getTitle());
-
-        // Read the HTML template into a String variable
-        String htmlTemplate = readFile("send-email.html");
-
-        // Replace placeholders in the HTML template with dynamic values
-        htmlTemplate = htmlTemplate.replace("NAM NGHIEM", sendEmailRequest.getNameOfRentaler());
-        htmlTemplate = htmlTemplate.replace("DESCRIPTION", sendEmailRequest.getDescription());
-
-        // Set the email's content to be the HTML template
-        message.setContent(htmlTemplate, "text/html; charset=utf-8");
-
-        mailSender.send(message);
-    }
-
-    public void sendEmailFromTemplateForCustomer(SendEmailRequest sendEmailRequest) throws MessagingException, IOException {
-        MimeMessage message = mailSender.createMimeMessage();
-
-
-        message.setRecipients(MimeMessage.RecipientType.TO, sendEmailRequest.getToEmail());
-        message.setSubject("Tin thuê phòng");
-
-        // Read the HTML template into a String variable
-        String htmlTemplate = readFile("send-email.html");
-
-        // Replace placeholders in the HTML template with dynamic values
-        htmlTemplate = htmlTemplate.replace("NAM NGHIEM", sendEmailRequest.getNameOfRentaler());
-        htmlTemplate = htmlTemplate.replace("DESCRIPTION", sendEmailRequest.getDescription() + "Email:" + sendEmailRequest.getTitle());
-
-        // Set the email's content to be the HTML template
-        message.setContent(htmlTemplate, "text/html; charset=utf-8");
-
-        mailSender.send(message);
-    }
-
-    public void sendEmailFromTemplateForContact(SendEmailRequest sendEmailRequest) throws MessagingException, IOException {
-        MimeMessage message = mailSender.createMimeMessage();
-
-        message.setFrom(new InternetAddress("trungdang82678@gmail.com"));
-        message.setRecipients(MimeMessage.RecipientType.TO, "dinhnam.nghiem.2611@gmail.com");
-        message.setSubject(sendEmailRequest.getTitle());
-
-        // Read the HTML template into a String variable
-        String htmlTemplate = readFile("send-email.html");
-
-        // Replace placeholders in the HTML template with dynamic values
-        htmlTemplate = htmlTemplate.replace("NAM NGHIEM", sendEmailRequest.getNameOfRentaler());
-        htmlTemplate = htmlTemplate.replace("DESCRIPTION", sendEmailRequest.getDescription() + ".Email: "+ sendEmailRequest.getToEmail());
-
-        // Set the email's content to be the HTML template
-        message.setContent(htmlTemplate, "text/html; charset=utf-8");
-
-        mailSender.send(message);
-    }
-
-    public static String readFile(String filename) throws IOException {
-        byte[] encoded = new org.springframework.core.io.ClassPathResource(filename).getInputStream().readAllBytes();
-        return new String(encoded, StandardCharsets.UTF_8);
     }
 }

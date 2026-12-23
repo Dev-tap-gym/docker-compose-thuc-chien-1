@@ -23,7 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Objects;
+import org.springframework.util.CollectionUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -40,6 +40,7 @@ public class ContractServiceImpl extends BaseService implements ContractService 
     @Override
     public MessageResponse addContract(String name, Long roomId, String nameRentHome,Long numOfPeople,String phone, String deadline, List<MultipartFile> files) {
         Room room = roomRepository.findById(roomId).orElseThrow(() -> new BadRequestException("Phòng đã không tồn tại"));
+        requireOwner(room);
         if (room.getIsLocked().equals(LockedStatus.DISABLE)) {
             throw new BadRequestException("Phòng đã bị khóa");
         }
@@ -47,9 +48,10 @@ public class ContractServiceImpl extends BaseService implements ContractService 
 
 
 
-        String file = fileStorageService.storeFile(files.get(0)).replace("photographer/files/", "");
+        String file = fileStorageService.storePdf(files.get(0));
         Contract contract = new Contract(name,publicUrl + "/document/" +file, nameRentHome, deadline ,getUsername(), getUsername(), room);
         contract.setPhone(phone);
+        contract.setTenantId(tenantForPhone(phone));
         contract.setNumOfPeople(numOfPeople);
         contractRepository.save(contract);
 
@@ -67,22 +69,32 @@ public class ContractServiceImpl extends BaseService implements ContractService 
 
     @Override
     public ContractResponse getContractById(Long id) {
-        return mapperUtils.convertToResponse(contractRepository.findById(id).orElseThrow(() -> new BadRequestException("Hợp đồng không tồn tại!")), ContractResponse.class);
+        Contract contract = contractRepository.findById(id)
+                .orElseThrow(() -> new BadRequestException("Hợp đồng không tồn tại!"));
+        if (!getUserId().equals(contract.getTenantId())) requireOwner(contract.getRoom());
+        ContractResponse response = mapperUtils.convertToResponse(contract, ContractResponse.class);
+        if (!getUserId().equals(contract.getRoom().getUser().getId())) response.setFiles(null);
+        return response;
     }
 
     @Override
     public MessageResponse editContractInfo(Long id, String name, Long roomId, String nameOfRent,Long numOfPeople,String phone, String deadlineContract, List<MultipartFile> files) {
         Room room = roomRepository.findById(roomId).orElseThrow(() -> new BadRequestException("Phòng đã không tồn tại"));
+        requireOwner(room);
         if (room.getIsLocked().equals(LockedStatus.DISABLE)) {
             throw new BadRequestException("Phòng đã bị khóa");
         }
 
         Contract contract = contractRepository.findById(id).orElseThrow(() -> new BadRequestException("Hợp đồng không tồn tại!"));
+        requireOwner(contract.getRoom());
+        contract.setPhone(phone);
+        contract.setTenantId(tenantForPhone(phone));
+        contract.setNumOfPeople(numOfPeople);
         contract.setDeadlineContract(LocalDateTime.parse(deadlineContract));
         contract.setRoom(room);
         contract.setName(name);
-        if (Objects.nonNull(files.get(0))) {
-            String file = fileStorageService.storeFile(files.get(0)).replace("photographer/files/", "");
+        if (!CollectionUtils.isEmpty(files) && !files.get(0).isEmpty()) {
+            String file = fileStorageService.storePdf(files.get(0));
             contract.setFiles(publicUrl + "/document/"+file);
         }
         contract.setNameOfRent(nameOfRent);
@@ -94,7 +106,11 @@ public class ContractServiceImpl extends BaseService implements ContractService 
     public Page<ContractResponse> getAllContractOfCustomer(String phone, Integer pageNo, Integer pageSize) {
         int page = pageNo == 0 ? pageNo : pageNo - 1;
         Pageable pageable = PageRequest.of(page, pageSize);
-        return mapperUtils.convertToResponsePage(contractRepository.searchingContact(phone,pageable),ContractResponse.class, pageable);
+        return contractRepository.findByTenantId(getUserId(), pageable).map(contract -> {
+            ContractResponse result = mapperUtils.convertToResponse(contract, ContractResponse.class);
+            result.setFiles(null);
+            return result;
+        });
     }
 
 

@@ -255,9 +255,16 @@ export function sendEmailForRentaler(id, sendEmailRequest) {
 }
 
 export function sendEmailForContact(sendEmailRequest) {
-
     return request({
-        url: API_BASE_URL +"/account/send-mail-rentaler" ,
+        url: API_BASE_URL + "/account/send-mail/contact",
+        method: 'POST',
+        body: JSON.stringify(sendEmailRequest)
+    });
+}
+
+export function sendRoomInquiry(sendEmailRequest) {
+    return request({
+        url: API_BASE_URL + "/account/send-mail-rentaler",
         method: 'POST',
         body: JSON.stringify(sendEmailRequest)
     });

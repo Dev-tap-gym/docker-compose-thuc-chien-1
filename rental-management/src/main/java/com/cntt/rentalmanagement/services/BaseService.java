@@ -1,6 +1,8 @@
 package com.cntt.rentalmanagement.services;
 
 import com.cntt.rentalmanagement.repository.UserRepository;
+import com.cntt.rentalmanagement.domain.models.Room;
+import org.springframework.security.access.AccessDeniedException;
 import com.cntt.rentalmanagement.secruity.UserPrincipal;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -10,6 +12,17 @@ import org.springframework.security.core.context.SecurityContextHolder;
 public abstract class BaseService {
     @Autowired
     UserRepository userRepository;
+
+    protected void requireOwner(Room room) {
+        if (!getUserId().equals(room.getUser().getId())) {
+            throw new AccessDeniedException("Bạn không quản lý phòng này.");
+        }
+    }
+
+    protected Long tenantForPhone(String phone) {
+        if (phone == null || phone.isBlank()) return null;
+        return userRepository.findByPhone(phone.trim()).map(user -> user.getId()).orElse(null);
+    }
 
     public String getUsername(){
         UserPrincipal user = (UserPrincipal) SecurityContextHolder.getContext().getAuthentication()

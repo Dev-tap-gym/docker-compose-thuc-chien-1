@@ -45,7 +45,8 @@ const Input = () => {
     const stompClient = Stomp.over(socket);
 
     // Kết nối tới WebSocket server
-    stompClient.connect({}, () => {
+    stompClient.debug = () => {};
+    stompClient.connect({ Authorization: "Bearer " + accessToken }, () => {
       console.log("Connected to WebSocket");
       setStompClient(stompClient);
 

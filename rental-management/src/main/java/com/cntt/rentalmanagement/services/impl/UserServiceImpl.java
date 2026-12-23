@@ -24,8 +24,6 @@ public class UserServiceImpl extends BaseService implements UserService{
 	@Autowired
 	UserRepository userRepository;
 
-	@Autowired
-	FileStorageServiceImpl fileStorageServiceImpl;
 	
 	@Autowired
 	MessageRepository messageRepository;
@@ -50,23 +48,9 @@ public class UserServiceImpl extends BaseService implements UserService{
 		return new MessageDTO(1L,userName, imageUrl, last_message_text);
 	}
 	@Override
-	public String updateImageUser(Long id, String image) {
-		try {
-			User user = userRepository.findById(id)
-	                .orElseThrow(() -> new ResourceNotFoundException("User", "id", id));
-			user.setImageUrl(image);
-			userRepository.save(user);
-			
-			return "Cập nhật hình ảnh thành công!!!";
-		} catch (Exception e) {
-			return "Cập nhật hình ảnh thất bại!!!";
-		}
-	}
-	
-	@Override
 	public String updateUser(User user) {
 		try {
-			User userCore = userRepository.findById(user.getId()).get();
+			User userCore = userRepository.findById(getUserId()).orElseThrow();
 			if (user.getAddress() != null) userCore.setAddress(user.getAddress());
 			if (user.getName() != null) userCore.setName(user.getName());
 			if (user.getPhone() != null) userCore.setPhone(user.getPhone());

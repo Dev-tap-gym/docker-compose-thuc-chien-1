@@ -9,8 +9,6 @@ import com.cntt.rentalmanagement.domain.models.DTO.MessageDTO;
 
 public interface UserService {
 
-	String updateImageUser(Long id, String image);
-
 	String updateUser(User user);
 
 	List<MessageDTO> getMessageUser();

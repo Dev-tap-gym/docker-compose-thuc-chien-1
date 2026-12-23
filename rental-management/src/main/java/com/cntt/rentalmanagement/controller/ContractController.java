@@ -58,7 +58,7 @@ public class ContractController {
                                                  @RequestParam Long numOfPeople,
                                                  @RequestParam String phone,
                                                  @RequestParam String deadlineContract,
-                                                 @RequestParam List<MultipartFile> files) {
+                                                 @RequestParam(required = false) List<MultipartFile> files) {
         return ResponseEntity.ok(contractService.editContractInfo(id, name, roomId, nameOfRent,numOfPeople, phone, deadlineContract, files));
     }
 }

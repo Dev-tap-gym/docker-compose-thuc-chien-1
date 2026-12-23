@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "../../constants/Connect";
+import DocumentButton from "../../common/DocumentButton";
 import React, { useEffect, useState } from 'react';
 import SidebarNav from './SidebarNav';
 import Nav from './Nav';
@@ -124,9 +124,7 @@ function ContractManagement(props) {
                                                 <td>{item.nameOfRent}</td>
                                                 <td>{item.phone}</td>
                                                 <td>
-                                                    <button type="button" class="btn btn-outline-success">
-                                                        <a href={item.files === null ? "" : `${API_BASE_URL}/document/` + item.files.replace('photographer/files/', '')} target="_blank">Xem</a>
-                                                    </button>
+                                                    <DocumentButton type="contract" id={item.id} />
                                                 </td>
                                                 <td>{item.room.price && item.room.price.toLocaleString('vi-VN', {
                                                     style: 'currency',

@@ -1,77 +1,30 @@
-import { useState } from "react";
-import { Input, List } from "antd";
+import React, { useState } from "react";
+import { Autocomplete, useJsApiLoader } from "@react-google-maps/api";
 
-import useGoogle from "react-google-autocomplete/lib/usePlacesAutocompleteService";
+const key = process.env.REACT_APP_GOOGLE_MAPS_KEY;
+const libraries = ["places"];
 
-const PlacesWithStandaloneSearchBox = ({ latLong }) => {
-  const {
-    placePredictions,
-    getPlacePredictions,
-    isPlacePredictionsLoading,
-  } = useGoogle({
-    apiKey: 'AIzaSyDvF2YFxTxLRUxDRvtkISAma8qICwwsAIY',
-  });
-  const [value, setValue] = useState("");
-  const [selectedPlace, setSelectedPlace] = useState(null);
-  const [latitude, setLatitude] = useState(null);
-  const [longitude, setLongitude] = useState(null);
+function AddressInput({ latLong, address }) {
+  return <input id="address" className="form-control" required value={address || ""}
+    placeholder="Địa chỉ phòng" onChange={event => latLong(0, 0, event.target.value)} />;
+}
 
-
-  const handlePlaceSelect = (place) => {
-    setValue(place.description);
-    setSelectedPlace(place);
-
-    // Retrieve latitude and longitude for the selected place
-    const geocoder = new window.google.maps.Geocoder();
-    geocoder.geocode({ placeId: place.place_id }, (results, status) => {
-      if (status === window.google.maps.GeocoderStatus.OK) {
-        const { lat, lng } = results[0].geometry.location;
-        setLatitude(lat());
-        setLongitude(lng());
-        latLong(lat(),lng(), place.description)
-      }
-    });
-
-    // Clear the place predictions
-    getPlacePredictions({ input: "" });
-  };
-
+function PlacesInput(props) {
+  const { isLoaded, loadError } = useJsApiLoader({ googleMapsApiKey: key, libraries });
+  const [search, setSearch] = useState(null);
+  if (!isLoaded || loadError) return <AddressInput {...props} />;
+  function selectPlace() {
+    const place = search?.getPlace();
+    const location = place?.geometry?.location;
+    if (location) props.latLong(location.lat(), location.lng(), place.formatted_address || place.name);
+  }
   return (
-    <div style={{ width: "100%" }}>
-      <Input.Search
-        style={{ color: "black" }}
-        value={value}
-        placeholder="Địa chỉ"
-        onChange={(evt) => {
-          getPlacePredictions({ input: evt.target.value });
-          setValue(evt.target.value);
-        }}
-        loading={isPlacePredictionsLoading}
-      />
-      <div
-        style={{
-          marginTop: "20px",
-          width: "100%",
-          height: "200px",
-          display: "flex",
-          flex: "1",
-          flexDirection: "column",
-          marginBottom: "100px",
-        }}
-      >
-        {!isPlacePredictionsLoading && (
-          <List
-            dataSource={placePredictions}
-            renderItem={(item) => (
-              <List.Item onClick={() => handlePlaceSelect(item)}>
-                <List.Item.Meta title={item.description} />
-              </List.Item>
-            )}
-          />
-        )}
-      </div>
-    </div>
+    <Autocomplete onLoad={setSearch} onPlaceChanged={selectPlace}>
+      <AddressInput {...props} />
+    </Autocomplete>
   );
-};
+}
 
-export default PlacesWithStandaloneSearchBox;
+export default function AddressSearch(props) {
+  return key ? <PlacesInput {...props} /> : <AddressInput {...props} />;
+}

@@ -86,6 +86,7 @@ public class User extends DateAudit {
 	@Enumerated(EnumType.STRING)
 	private AuthProvider provider;
 
+	@JsonIgnore
 	private String providerId;
 
 	@Column(name = "is_locked")

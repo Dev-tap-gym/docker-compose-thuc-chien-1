@@ -5,10 +5,17 @@ import org.springframework.util.SerializationUtils;
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.ObjectInputFilter;
+import java.io.ObjectInputStream;
 import java.util.Base64;
 import java.util.Optional;
 
 public class CookieUtils {
+    // Clients control cookies, so only the classes of an OAuth2 authorization request may be deserialized.
+    private static final ObjectInputFilter COOKIE_CLASSES = ObjectInputFilter.Config.createFilter(
+            "maxbytes=16384;maxdepth=20;maxarray=1000;org.springframework.security.oauth2.core.**;java.util.*;java.lang.*;!*");
 
     public static Optional<Cookie> getCookie(HttpServletRequest request, String name) {
         Cookie[] cookies = request.getCookies();
@@ -52,7 +59,12 @@ public class CookieUtils {
     }
 
     public static <T> T deserialize(Cookie cookie, Class<T> cls) {
-        return cls.cast(SerializationUtils.deserialize(
-                Base64.getUrlDecoder().decode(cookie.getValue())));
+        try (ObjectInputStream in = new ObjectInputStream(
+                new ByteArrayInputStream(Base64.getUrlDecoder().decode(cookie.getValue())))) {
+            in.setObjectInputFilter(COOKIE_CLASSES);
+            return cls.cast(in.readObject());
+        } catch (IOException | ClassNotFoundException | RuntimeException e) {
+            return null;
+        }
     }
 }

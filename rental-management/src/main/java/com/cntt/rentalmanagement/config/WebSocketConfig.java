@@ -44,7 +44,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                     String dest = headers.getDestination();
                     boolean allowed = headers.getCommand() == StompCommand.SEND
                             ? dest != null && dest.startsWith("/app/user/message-chat/")
-                            : "/topic/messages".equals(dest);
+                            : "/user/queue/messages".equals(dest);
                     if (!allowed || headers.getUser() == null) throw new AccessDeniedException("Invalid chat destination");
                 }
                 return message;
@@ -57,7 +57,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config) {
-        config.enableSimpleBroker("/topic"); // Địa chỉ prefix cho các kênh broadcast đến clients
+        config.enableSimpleBroker("/queue"); // Kênh riêng của từng người dùng (/user/queue/...)
         config.setApplicationDestinationPrefixes("/app"); // Địa chỉ prefix cho các kênh nhận message từ clients
         //config.setUserDestinationPrefix("/users");
     }

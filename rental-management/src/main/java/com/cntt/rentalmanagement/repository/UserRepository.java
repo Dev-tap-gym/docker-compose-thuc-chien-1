@@ -28,7 +28,9 @@ public interface UserRepository extends JpaRepository<User, Long> , UserReposito
 
     Boolean existsByEmail(String email);
     
-    List<User> findByName(String name);
+    List<User> findByNameIgnoreCase(String name);
+
+    long countByIsLocked(Boolean isLocked);
 
     long count();
 

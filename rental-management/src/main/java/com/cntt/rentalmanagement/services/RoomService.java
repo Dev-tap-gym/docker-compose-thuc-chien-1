@@ -28,7 +28,7 @@ public interface RoomService {
 
     MessageResponse removeRoom(Long id);
 
-	String addComment(Long id, CommentDTO commentDTO);
+	MessageResponse addComment(Long roomId, CommentDTO commentDTO);
 
 	List<CommentDTO> getAllCommentRoom(Long id);
 

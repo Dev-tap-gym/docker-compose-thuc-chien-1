@@ -8,7 +8,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
-import javax.persistence.NoResultException;
 import javax.persistence.PersistenceContext;
 import javax.persistence.Query;
 import java.math.BigDecimal;
@@ -70,13 +69,8 @@ public class MaintenanceRepositoryCustomImpl implements MaintenanceRepositoryCus
         Query query = em.createNativeQuery(strSelectQuery);
         params.forEach(query::setParameter);
 
-        Integer sumPrice;
-        try {
-            sumPrice = ((Number) query.getSingleResult()).intValue();
-        } catch (NoResultException e) {
-            sumPrice = 0;
-        }
-
-        return BigDecimal.valueOf(sumPrice);
+        // SUM is NULL when the owner has no maintenance records.
+        BigDecimal sumPrice = (BigDecimal) query.getSingleResult();
+        return sumPrice == null ? BigDecimal.ZERO : sumPrice;
     }
 }

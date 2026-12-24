@@ -12,13 +12,16 @@ import com.cntt.rentalmanagement.domain.models.Message;
 import com.cntt.rentalmanagement.domain.models.MessageChat;
 import com.cntt.rentalmanagement.domain.models.User;
 import com.cntt.rentalmanagement.domain.models.DTO.MessageDTO;
+import com.cntt.rentalmanagement.domain.payload.response.UserResponse;
 import com.cntt.rentalmanagement.exception.ResourceNotFoundException;
 import com.cntt.rentalmanagement.repository.MessageChatRepository;
 import com.cntt.rentalmanagement.repository.MessageRepository;
 import com.cntt.rentalmanagement.repository.UserRepository;
 import com.cntt.rentalmanagement.services.UserService;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
+@Slf4j
 public class UserServiceImpl extends BaseService implements UserService{
 	
 	@Autowired
@@ -63,48 +66,33 @@ public class UserServiceImpl extends BaseService implements UserService{
 	
 	@Override
 	public List<MessageDTO> getMessageUser() {
-		try {
-			User user = userRepository.findById(getUserId()).get();
-			List<MessageDTO> result = new ArrayList<>();
-			for (Message message : messageRepository.findBySender(user)) {
-				if (message.getReceiver().getId() != message.getSender().getId()) {
-					String lastMessage = message.getContent().get(message.getContent().size() - 1).getContent();
-					if (message.getContent().get(message.getContent().size() - 1).getSendBy()) {
-						if (getUserId() == message.getReceiver().getId())
-							lastMessage = "Bạn: " + lastMessage;
-					} else {
-						if (getUserId() == message.getSender().getId())
-							lastMessage = "Bạn: " + lastMessage;
-					}
-					result.add(new MessageDTO(message.getReceiver().getId(), message.getReceiver().getName(),
-							message.getReceiver().getImageUrl(), lastMessage));
-				}
-			}
-			for (Message message : messageRepository.findByReceiver(user)) {
-				if (message.getReceiver().getId() != message.getSender().getId()) {
-					String lastMessage = message.getContent().get(message.getContent().size() - 1).getContent();
-					if (message.getContent().get(message.getContent().size() - 1).getSendBy()) {
-						if (getUserId() == message.getReceiver().getId())
-							lastMessage = "Bạn: " + lastMessage;
-					} else {
-						if (getUserId() == message.getSender().getId())
-							lastMessage = "Bạn: " + lastMessage;
-					}
-					result.add(new MessageDTO(message.getSender().getId(), message.getSender().getName(),
-							message.getSender().getImageUrl(), lastMessage));
-				}
-			}
-
-			return result;
-		} catch (Exception e) {
-			return null;
+		User user = userRepository.findById(getUserId()).orElseThrow();
+		List<Message> messages = new ArrayList<>(messageRepository.findBySender(user));
+		messages.addAll(messageRepository.findByReceiver(user));
+		List<MessageDTO> result = new ArrayList<>();
+		for (Message message : messages) {
+			User sender = message.getSender();
+			User receiver = message.getReceiver();
+			List<MessageChat> content = message.getContent();
+			// Opening a chat creates the conversation before anything is sent.
+			if (sender.getId().equals(receiver.getId()) || content == null || content.isEmpty()) continue;
+			MessageChat last = content.get(content.size() - 1);
+			User author = last.getSendBy() ? receiver : sender;
+			User other = user.getId().equals(sender.getId()) ? receiver : sender;
+			String text = user.getId().equals(author.getId()) ? "Bạn: " + last.getContent() : last.getContent();
+			result.add(new MessageDTO(other.getId(), other.getName(), other.getImageUrl(), text));
 		}
+		return result;
 	}
 	@Override
-	public List<User> findMessageUser(String userName) {
-		List<User> result = new ArrayList<>();
-		for (User user : userRepository.findAll()) {
-			if (user.getName().toUpperCase().equals(userName.toUpperCase())) result.add(user);
+	public List<UserResponse> findMessageUser(String userName) {
+		List<UserResponse> result = new ArrayList<>();
+		for (User user : userRepository.findByNameIgnoreCase(userName)) {
+			UserResponse response = new UserResponse();
+			response.setId(user.getId());
+			response.setName(user.getName());
+			response.setImageUrl(user.getImageUrl());
+			result.add(response);
 		}
 		return result;
 	}
@@ -132,9 +120,8 @@ public class UserServiceImpl extends BaseService implements UserService{
 	@Override
 	public String addChatUser(Long id, Long userId, MessageChat messageChat) {
 		try {
-			User sender = userRepository.findById(Math.min(id, userId)).get();
-			User receiver = userRepository.findById(Math.max(id, userId)).get();
-			Message message = messageRepository.findBySenderAndReceiver(sender,receiver);
+			Message message = getMessageChatUser(id, userId);
+			if (message == null) return "Gửi tin nhắn thất bại!!!";
 			MessageChat messageChat2 = new MessageChat();
 			messageChat2.setContent(messageChat.getContent());
 			messageChat2.setMessage(message);
@@ -144,7 +131,7 @@ public class UserServiceImpl extends BaseService implements UserService{
 			messageChatRepository.save(messageChat2);
 			return "Gửi tin nhắn thành công!!!";
 		} catch (Exception e) {
-			System.out.println(e.toString());
+			log.error("Could not save chat message", e);
 			return "Gửi tin nhắn thất bại!!!";
 		}
 	}

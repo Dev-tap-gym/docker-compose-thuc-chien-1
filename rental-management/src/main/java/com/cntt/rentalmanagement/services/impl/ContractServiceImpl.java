@@ -16,9 +16,9 @@ import com.cntt.rentalmanagement.services.FileStorageService;
 import com.cntt.rentalmanagement.utils.MapperUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
@@ -38,15 +38,16 @@ public class ContractServiceImpl extends BaseService implements ContractService 
     private final MapperUtils mapperUtils;
 
     @Override
+    @Transactional
     public MessageResponse addContract(String name, Long roomId, String nameRentHome,Long numOfPeople,String phone, String deadline, List<MultipartFile> files) {
         Room room = roomRepository.findById(roomId).orElseThrow(() -> new BadRequestException("Phòng đã không tồn tại"));
         requireOwner(room);
         if (room.getIsLocked().equals(LockedStatus.DISABLE)) {
             throw new BadRequestException("Phòng đã bị khóa");
         }
-
-
-
+        if (room.getStatus() == RoomStatus.HIRED) {
+            throw new BadRequestException("Phòng đang được thuê. Vui lòng trả phòng trước khi thêm hợp đồng mới.");
+        }
 
         String file = fileStorageService.storePdf(files.get(0));
         Contract contract = new Contract(name,publicUrl + "/document/" +file, nameRentHome, deadline ,getUsername(), getUsername(), room);
@@ -62,8 +63,7 @@ public class ContractServiceImpl extends BaseService implements ContractService 
 
     @Override
     public Page<ContractResponse> getAllContractOfRentaler(String name,String phone, Integer pageNo, Integer pageSize) {
-        int page = pageNo == 0 ? pageNo : pageNo - 1;
-        Pageable pageable = PageRequest.of(page, pageSize);
+        Pageable pageable = pageOf(pageNo, pageSize);
         return mapperUtils.convertToResponsePage(contractRepository.searchingContact(name,phone,getUserId(),pageable),ContractResponse.class, pageable);
     }
 
@@ -87,11 +87,13 @@ public class ContractServiceImpl extends BaseService implements ContractService 
 
         Contract contract = contractRepository.findById(id).orElseThrow(() -> new BadRequestException("Hợp đồng không tồn tại!"));
         requireOwner(contract.getRoom());
+        if (!room.getId().equals(contract.getRoom().getId())) {
+            throw new BadRequestException("Không thể chuyển hợp đồng sang phòng khác. Vui lòng tạo hợp đồng mới.");
+        }
         contract.setPhone(phone);
         contract.setTenantId(tenantForPhone(phone));
         contract.setNumOfPeople(numOfPeople);
         contract.setDeadlineContract(LocalDateTime.parse(deadlineContract));
-        contract.setRoom(room);
         contract.setName(name);
         if (!CollectionUtils.isEmpty(files) && !files.get(0).isEmpty()) {
             String file = fileStorageService.storePdf(files.get(0));
@@ -104,8 +106,7 @@ public class ContractServiceImpl extends BaseService implements ContractService 
 
     @Override
     public Page<ContractResponse> getAllContractOfCustomer(String phone, Integer pageNo, Integer pageSize) {
-        int page = pageNo == 0 ? pageNo : pageNo - 1;
-        Pageable pageable = PageRequest.of(page, pageSize);
+        Pageable pageable = pageOf(pageNo, pageSize);
         return contractRepository.findByTenantId(getUserId(), pageable).map(contract -> {
             ContractResponse result = mapperUtils.convertToResponse(contract, ContractResponse.class);
             result.setFiles(null);

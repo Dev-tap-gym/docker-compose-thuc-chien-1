@@ -3,6 +3,7 @@ package com.cntt.rentalmanagement.exception;
 import com.cntt.rentalmanagement.domain.payload.response.MessageResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -31,6 +32,14 @@ public class MultipartUploadException {
     public ResponseEntity<MessageResponse> handlerFileUpload(MaxUploadSizeExceededException exception) {
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
                 .body(MessageResponse.builder().message("Tổng dung lượng tải lên vượt quá giới hạn.").build());
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<MessageResponse> handleValidation(MethodArgumentNotValidException e) {
+        // Only the @Size rules carry a message written for users.
+        String message = e.getFieldErrors().stream().filter(error -> "Size".equals(error.getCode()))
+                .map(error -> error.getDefaultMessage()).findFirst().orElse("Dữ liệu không hợp lệ.");
+        return ResponseEntity.badRequest().body(MessageResponse.builder().message(message).build());
     }
 
     @ExceptionHandler({ IllegalArgumentException.class })

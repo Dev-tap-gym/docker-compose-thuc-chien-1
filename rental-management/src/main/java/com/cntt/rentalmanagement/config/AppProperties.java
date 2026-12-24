@@ -2,6 +2,7 @@ package com.cntt.rentalmanagement.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,6 +37,19 @@ public class AppProperties {
 
         public List<String> getAuthorizedRedirectUris() {
             return authorizedRedirectUris;
+        }
+
+        // Paths may differ, but the token must only go to a known scheme, host and port.
+        public boolean isAuthorizedRedirectUri(String uri) {
+            try {
+                URI target = URI.create(uri);
+                return authorizedRedirectUris.stream().map(URI::create).anyMatch(allowed ->
+                        allowed.getScheme().equalsIgnoreCase(target.getScheme())
+                                && allowed.getHost().equalsIgnoreCase(target.getHost())
+                                && allowed.getPort() == target.getPort());
+            } catch (IllegalArgumentException e) {
+                return false;
+            }
         }
 
         public OAuth2 authorizedRedirectUris(List<String> authorizedRedirectUris) {

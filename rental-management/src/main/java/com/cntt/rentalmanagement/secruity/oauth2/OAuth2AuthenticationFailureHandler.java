@@ -1,5 +1,6 @@
 package com.cntt.rentalmanagement.secruity.oauth2;
 
+import com.cntt.rentalmanagement.config.AppProperties;
 import com.cntt.rentalmanagement.utils.CookieUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.AuthenticationException;
@@ -20,6 +21,9 @@ import static com.cntt.rentalmanagement.secruity.oauth2.HttpCookieOAuth2Authoriz
 public class OAuth2AuthenticationFailureHandler extends SimpleUrlAuthenticationFailureHandler {
 
     @Autowired
+    AppProperties appProperties;
+
+    @Autowired
     HttpCookieOAuth2AuthorizationRequestRepository httpCookieOAuth2AuthorizationRequestRepository;
 
     @Override
@@ -27,6 +31,7 @@ public class OAuth2AuthenticationFailureHandler extends SimpleUrlAuthenticationF
         String targetUrl = CookieUtils
                 .getCookie(request, REDIRECT_URI_PARAM_COOKIE_NAME)
                 .map(Cookie::getValue)
+                .filter(appProperties.getOauth2()::isAuthorizedRedirectUri)
                 .orElse(("/"));
 
         targetUrl = UriComponentsBuilder.fromUriString(targetUrl)

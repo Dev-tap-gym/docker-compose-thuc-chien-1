@@ -142,8 +142,7 @@ class RentailHomeDetail extends Component {
             });
             this.fetchComments();
         } catch (error) {
-            console.log(commentData)
-            console.error("Error submitting comment:", error);
+            toast.error(error.response?.data?.message || "Không gửi được bình luận. Vui lòng thử lại!");
             this.setState({ submittingComment: false });
         }
     };

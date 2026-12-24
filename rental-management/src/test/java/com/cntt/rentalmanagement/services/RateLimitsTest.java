@@ -76,7 +76,7 @@ class RateLimitsTest {
                     .andExpect(status().isOk());
         }
         mvc.perform(post("/auth/signup").contentType(APPLICATION_JSON)
-                        .content("{\"email\":\"USER@example.org\",\"name\":\"User\",\"password\":\"test\"}"))
+                        .content("{\"email\":\"USER@example.org\",\"name\":\"User\",\"password\":\"testtest\"}"))
                 .andExpect(status().isTooManyRequests()).andExpect(header().string("Retry-After", "20"));
         verify(auth, never()).registerAccount(any());
     }
@@ -100,7 +100,7 @@ class RateLimitsTest {
         }
         mvc.perform(multipart("/auth/upload-profile").file("file", new byte[]{1}))
                 .andExpect(status().isTooManyRequests()).andExpect(header().string("Retry-After", "3"));
-        mvc.perform(post("/auth/change-password").contentType(APPLICATION_JSON).content("{}"))
+        mvc.perform(post("/auth/change-password").contentType(APPLICATION_JSON).content("{\"oldPassword\":\"testtest\",\"newPassword\":\"testtest2\"}"))
                 .andExpect(status().isOk());
         verify(auth, never()).uploadProfile(any(), any(), any(), any());
     }

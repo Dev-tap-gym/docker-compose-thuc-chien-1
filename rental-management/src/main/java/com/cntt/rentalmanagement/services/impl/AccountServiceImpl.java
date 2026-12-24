@@ -12,8 +12,8 @@ import com.cntt.rentalmanagement.repository.UserRepository;
 import com.cntt.rentalmanagement.services.AccountService;
 import com.cntt.rentalmanagement.services.BrevoMailService;
 import lombok.RequiredArgsConstructor;
+import com.cntt.rentalmanagement.services.BaseService;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
@@ -31,14 +31,13 @@ public class AccountServiceImpl implements AccountService {
 
     @Override
     public Page<User> getAllAccount(String keyword, Integer pageNo, Integer pageSize) {
-        int page = pageNo == 0 ? pageNo : pageNo - 1;
-        Pageable pageable = PageRequest.of(page, pageSize);
+        Pageable pageable = BaseService.pageOf(pageNo, pageSize);
         return userRepository.searchingAccount(keyword,pageable);
     }
 
     @Override
     public Page<User> publicOwners(Integer pageNo, Integer pageSize) {
-        return userRepository.publicOwners(PageRequest.of(Math.max(0, pageNo - 1), pageSize));
+        return userRepository.publicOwners(BaseService.pageOf(pageNo, pageSize));
     }
 
     @Override

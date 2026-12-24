@@ -14,6 +14,7 @@ import javax.persistence.OneToMany;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIdentityInfo;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIncludeProperties;
 import com.fasterxml.jackson.annotation.ObjectIdGenerators;
 
 import lombok.AllArgsConstructor;
@@ -38,10 +39,12 @@ public class Message {
 
 	@ManyToOne
 	@JoinColumn(name = "user1")
+	@JsonIncludeProperties({"id", "name", "imageUrl"})
 	private User sender;
 
 	@ManyToOne
 	@JoinColumn(name = "user2")
+	@JsonIncludeProperties({"id", "name", "imageUrl"})
 	private User receiver;
 	
 	@OneToMany(mappedBy = "message", cascade = CascadeType.ALL)

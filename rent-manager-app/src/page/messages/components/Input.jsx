@@ -51,7 +51,7 @@ const Input = () => {
       setStompClient(stompClient);
 
       // Đăng ký để lắng nghe sự kiện từ địa chỉ đích tương ứng
-      const destination = `/topic/messages`; // Thay userId bằng giá trị tương ứng
+      const destination = "/user/queue/messages";
       stompClient.subscribe(destination, (message) => {
         // Xử lý message (nếu cần)
         if (selectedUser) {

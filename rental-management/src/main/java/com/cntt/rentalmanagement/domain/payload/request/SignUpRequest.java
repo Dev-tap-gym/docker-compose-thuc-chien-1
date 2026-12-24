@@ -2,6 +2,7 @@ package com.cntt.rentalmanagement.domain.payload.request;
 
 import com.cntt.rentalmanagement.domain.enums.RoleName;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import javax.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -19,6 +20,7 @@ public class SignUpRequest {
     private String email;
 
     @NotBlank
+    @Size(min = 8, max = 72, message = "Mật khẩu phải từ 8 đến 72 ký tự.")
     private String password;
 
     private String phone;

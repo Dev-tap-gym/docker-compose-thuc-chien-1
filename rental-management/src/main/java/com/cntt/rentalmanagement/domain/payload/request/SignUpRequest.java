@@ -2,12 +2,12 @@ package com.cntt.rentalmanagement.domain.payload.request;
 
 import com.cntt.rentalmanagement.domain.enums.RoleName;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import javax.validation.constraints.Size;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
-import javax.validation.constraints.Email;
-import javax.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 
 @Getter
 @Setter

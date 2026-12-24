@@ -1,3 +1,7 @@
+server:
+  tomcat:
+    # Room forms send two parts per asset; the default limit is 50.
+    max-part-count: 300
 spring:
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/rental_home?createDatabaseIfNotExist=true&sslMode=REQUIRED&serverTimezone=UTC&useLegacyDatetimeCode=false
@@ -13,10 +17,6 @@ spring:
     show-sql: false
     hibernate:
       ddl-auto: update
-      naming-strategy: org.hibernate.cfg.ImprovedNamingStrategy
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.MySQL5InnoDBDialect
   security:
     oauth2:
       client:

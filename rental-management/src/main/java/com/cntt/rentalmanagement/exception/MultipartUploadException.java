@@ -25,7 +25,7 @@ public class MultipartUploadException {
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<MessageResponse> handleUploadError(ResponseStatusException e) {
-        return ResponseEntity.status(e.getStatus()).body(MessageResponse.builder().message(e.getReason()).build());
+        return ResponseEntity.status(e.getStatusCode()).body(MessageResponse.builder().message(e.getReason()).build());
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

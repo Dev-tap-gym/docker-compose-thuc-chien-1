@@ -5,7 +5,7 @@ import com.cntt.rentalmanagement.utils.CookieUtils;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 
-import javax.servlet.http.Cookie;
+import jakarta.servlet.http.Cookie;
 import java.io.File;
 import java.util.List;
 import java.util.Map;

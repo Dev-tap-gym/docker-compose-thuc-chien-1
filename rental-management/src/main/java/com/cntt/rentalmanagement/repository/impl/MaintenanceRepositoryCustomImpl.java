@@ -7,9 +7,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
-import javax.persistence.EntityManager;
-import javax.persistence.PersistenceContext;
-import javax.persistence.Query;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Query;
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
@@ -45,7 +45,7 @@ public class MaintenanceRepositoryCustomImpl implements MaintenanceRepositoryCus
         }
 
 
-        String strSelectQuery = "SELECT * " + strQuery;
+        String strSelectQuery = "SELECT m.* " + strQuery;
 
         String strCountQuery = "SELECT COUNT(DISTINCT m.id)" + strQuery;
         return BaseRepository.getPagedNativeQuery(em,strSelectQuery, strCountQuery, params, pageable, Maintenance.class);

@@ -66,9 +66,6 @@ public class UserController {
     @PreAuthorize("hasRole('USER')")
     public ResponseEntity<?> updateInforUser(@CurrentUser UserPrincipal userPrincipal, @RequestBody User user){
     	String result = userServiceImpl.updateUser(user);
-    	System.out.println(user.getEmail());
-    	System.out.println(user.getName());
-    	System.out.println(result);
         return new ResponseEntity<String>(result, result.equals("Cập nhật thông tin thành công!!!")? HttpStatus.OK : HttpStatus.BAD_GATEWAY);
     } 
 }

@@ -1,5 +1,6 @@
 package com.cntt.rentalmanagement.services.impl;
 
+import com.cntt.rentalmanagement.domain.enums.RoleName;
 import com.cntt.rentalmanagement.domain.models.Follow;
 import com.cntt.rentalmanagement.domain.models.User;
 import com.cntt.rentalmanagement.domain.payload.request.FollowRequest;
@@ -13,7 +14,6 @@ import com.cntt.rentalmanagement.services.FollowService;
 import com.cntt.rentalmanagement.utils.MapperUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -31,7 +31,8 @@ public class FollowServiceImpl extends BaseService implements FollowService {
     @Override
     public MessageResponse addFollow(FollowRequest followRequest) {
         User customer = userRepository.findById(getUserId()).orElseThrow(() -> new BadRequestException("Tài khoảng không tồn tại"));
-        User rentaler = userRepository.findById(followRequest.getRentalerId()).orElseThrow(() -> new BadRequestException("Tài khoảng không tồn tại"));
+        User rentaler = userRepository.findById(followRequest.getRentalerId())
+                .filter(user -> user.getRoles().stream().anyMatch(role -> role.getName() == RoleName.ROLE_RENTALER)).orElseThrow(() -> new BadRequestException("Tài khoảng không tồn tại"));
         Optional<Follow> followOptional = followRepository.findByCustomerAndRentaler(customer, rentaler);
         if (followOptional.isPresent()) {
             throw new BadRequestException("Người cho thuê đã được theo dõi.");
@@ -45,8 +46,7 @@ public class FollowServiceImpl extends BaseService implements FollowService {
 
     @Override
     public Page<FollowResponse> getAllFollowOfCustomer(Integer pageNo, Integer pageSize) {
-        int page = pageNo == 0 ? pageNo : pageNo - 1;
-        Pageable pageable = PageRequest.of(page, pageSize);
+        Pageable pageable = pageOf(pageNo, pageSize);
         return mapperUtils.convertToResponsePage(followRepository.getPageFollow(getUserId(),pageable),FollowResponse.class, pageable);
     }
 }

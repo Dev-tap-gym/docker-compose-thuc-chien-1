@@ -6,7 +6,6 @@ import java.util.List;
 
 import com.cntt.rentalmanagement.services.BlogService;
 import com.cntt.rentalmanagement.services.RoomService;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -25,8 +24,6 @@ import com.cntt.rentalmanagement.domain.enums.RoomStatus;
 import com.cntt.rentalmanagement.domain.models.DTO.CommentDTO;
 import com.cntt.rentalmanagement.domain.payload.request.AssetRequest;
 import com.cntt.rentalmanagement.domain.payload.request.RoomRequest;
-import com.cntt.rentalmanagement.secruity.CurrentUser;
-import com.cntt.rentalmanagement.secruity.UserPrincipal;
 import com.cntt.rentalmanagement.services.RoomService;
 
 import lombok.RequiredArgsConstructor;
@@ -107,12 +104,8 @@ public class RoomController {
     
 	@PostMapping("/{roomId}/comments")
 //	@PreAuthorize("hasRole('USER')")
-	public ResponseEntity<?> addComment(@CurrentUser UserPrincipal userPrincipal, @PathVariable Long roomId,
-			@RequestBody CommentDTO commentDTO) {
-		System.out.println(commentDTO.getRateRating());
-		return roomService.addComment(userPrincipal.getId(), commentDTO).equals("Thêm bình luận thành công")
-				? ResponseEntity.ok("Thêm bình luận thành công")
-				: new ResponseEntity<String>("Thêm bình luận thất bại", HttpStatus.BAD_REQUEST);
+	public ResponseEntity<?> addComment(@PathVariable Long roomId, @RequestBody CommentDTO commentDTO) {
+		return ResponseEntity.ok(roomService.addComment(roomId, commentDTO));
 	}
 
     private RoomRequest putRoomRequest(MultipartHttpServletRequest request) {

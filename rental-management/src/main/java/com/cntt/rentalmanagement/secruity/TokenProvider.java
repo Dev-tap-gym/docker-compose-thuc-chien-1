@@ -1,11 +1,15 @@
 package com.cntt.rentalmanagement.secruity;
 
 import com.cntt.rentalmanagement.config.AppProperties;
-import io.jsonwebtoken.*;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 
+import javax.crypto.SecretKey;
 import java.util.Date;
 
 @Service
@@ -25,18 +29,23 @@ public class TokenProvider {
         Date expiryDate = new Date(now.getTime() + appProperties.getAuth().getTokenExpirationMsec());
 
         return Jwts.builder()
-                .setSubject(Long.toString(userPrincipal.getId()))
+                .subject(Long.toString(userPrincipal.getId()))
                 .claim("version", userPrincipal.getSessionVersion())
-                .setIssuedAt(now)
-                .setExpiration(expiryDate)
-                .signWith(SignatureAlgorithm.HS512, appProperties.getAuth().getTokenSecret())
+                .issuedAt(now)
+                .expiration(expiryDate)
+                .signWith(key(), Jwts.SIG.HS512)
                 .compact();
+    }
+
+    private SecretKey key() {
+        return Keys.hmacShaKeyFor(Decoders.BASE64.decode(appProperties.getAuth().getTokenSecret()));
     }
 
     public Claims parse(String token) {
         return Jwts.parser()
-                .setSigningKey(appProperties.getAuth().getTokenSecret())
-                .parseClaimsJws(token)
-                .getBody();
+                .verifyWith(key())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
     }
 }

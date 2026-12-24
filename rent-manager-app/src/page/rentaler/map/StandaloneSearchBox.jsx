@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Autocomplete, useJsApiLoader } from "@react-google-maps/api";
 
-const key = process.env.REACT_APP_GOOGLE_MAPS_KEY;
+const key = import.meta.env.REACT_APP_GOOGLE_MAPS_KEY;
 const libraries = ["places"];
 
 function AddressInput({ latLong, address }) {

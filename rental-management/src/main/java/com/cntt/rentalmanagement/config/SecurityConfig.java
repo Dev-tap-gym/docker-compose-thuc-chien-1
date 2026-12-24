@@ -1,7 +1,17 @@
 package com.cntt.rentalmanagement.config;
 
 
-import com.cntt.rentalmanagement.secruity.CustomUserDetailsService;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import com.cntt.rentalmanagement.secruity.RestAuthenticationEntryPoint;
 import com.cntt.rentalmanagement.secruity.TokenAuthenticationFilter;
 import com.cntt.rentalmanagement.secruity.oauth2.CustomOAuth2UserService;
@@ -12,30 +22,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.config.BeanIds;
-import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
-import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
-import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 
 @Configuration
 @EnableWebSecurity
-@EnableGlobalMethodSecurity(
-        securedEnabled = true,
-        jsr250Enabled = true,
-        prePostEnabled = true
-)
-public class SecurityConfig extends WebSecurityConfigurerAdapter {
-
-    @Autowired
-    private CustomUserDetailsService customUserDetailsService;
+@EnableMethodSecurity
+public class SecurityConfig {
 
     @Autowired
     private CustomOAuth2UserService customOAuth2UserService;
@@ -67,76 +59,53 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
         return new HttpCookieOAuth2AuthorizationRequestRepository();
     }
 
-    @Override
-    public void configure(AuthenticationManagerBuilder authenticationManagerBuilder) throws Exception {
-        authenticationManagerBuilder
-                .userDetailsService(customUserDetailsService)
-                .passwordEncoder(passwordEncoder());
-    }
-
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-
-    @Bean(BeanIds.AUTHENTICATION_MANAGER)
-    @Override
-    public AuthenticationManager authenticationManagerBean() throws Exception {
-        return super.authenticationManagerBean();
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) {
+        return configuration.getAuthenticationManager();
     }
 
-    @Override
-    protected void configure(HttpSecurity http) throws Exception {
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) {
         http
-                .cors()
-                .and()
-                .sessionManagement()
-                .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-                .and()
-                .csrf()
-                .disable()
-                .formLogin()
-                .disable()
-                .httpBasic()
-                .disable()
-                .exceptionHandling()
-                .authenticationEntryPoint(new RestAuthenticationEntryPoint())
-                .and()
-                .authorizeRequests()
-                .antMatchers("/error", "/ws/**", "/oauth2/**").permitAll()
-                .antMatchers(HttpMethod.POST, "/auth/login", "/auth/signup", "/auth/forgot-password",
-                        "/auth/reset-password", "/auth/confirmed", "/account/send-mail/contact").permitAll()
-                .antMatchers("/auth/*/locked", "/account/*/authorization", "/account/send-email/*",
-                        "/account", "/room/all", "/room/*/approve", "/statistical/admin").hasRole("ADMIN")
-                .antMatchers(HttpMethod.DELETE, "/room/*").hasRole("ADMIN")
-                .antMatchers(HttpMethod.POST, "/room/*/comments").authenticated()
-                .antMatchers("/room/rent-home", "/room", "/maintenance/**", "/document/**", "/statistical/**")
+                .cors(Customizer.withDefaults())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(csrf -> csrf.disable())
+                .formLogin(form -> form.disable())
+                .httpBasic(basic -> basic.disable())
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(new RestAuthenticationEntryPoint()))
+                .authorizeHttpRequests(requests -> requests
+                        .requestMatchers("/error", "/ws/**", "/oauth2/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/signup", "/auth/forgot-password",
+                                "/auth/reset-password", "/auth/confirmed", "/account/send-mail/contact").permitAll()
+                        .requestMatchers("/auth/*/locked", "/account/*/authorization", "/account/send-email/*",
+                                "/account", "/room/all", "/room/*/approve", "/statistical/admin").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/room/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/room/*/comments").authenticated()
+                        .requestMatchers("/room/rent-home", "/room", "/maintenance/**", "/document/**", "/statistical/**")
                         .hasRole("RENTALER")
-                .antMatchers(HttpMethod.GET, "/", "/health", "/image/*", "/room/*", "/room/*/comments",
-                        "/room/*/rentaler", "/customer/room", "/account/customer", "/account/*").permitAll()
-                .antMatchers("/room/**").hasRole("RENTALER")
-                .antMatchers(HttpMethod.GET, "/contract/customer", "/contract/*", "/request/customer").authenticated()
-                .antMatchers(HttpMethod.POST, "/request").authenticated()
-                .antMatchers("/contract/**", "/request/**").hasRole("RENTALER")
-                .anyRequest()
-                .authenticated()
-                .and()
-                .oauth2Login()
-                .authorizationEndpoint()
-                .baseUri("/oauth2/authorize")
-                .authorizationRequestRepository(cookieAuthorizationRequestRepository())
-                .and()
-                .redirectionEndpoint()
-                .baseUri("/oauth2/callback/*")
-                .and()
-                .userInfoEndpoint()
-                .userService(customOAuth2UserService)
-                .and()
-                .successHandler(oAuth2AuthenticationSuccessHandler)
-                .failureHandler(oAuth2AuthenticationFailureHandler);
+                        .requestMatchers(HttpMethod.GET, "/", "/health", "/image/*", "/room/*", "/room/*/comments",
+                                "/room/*/rentaler", "/customer/room", "/account/customer", "/account/*").permitAll()
+                        .requestMatchers("/room/**").hasRole("RENTALER")
+                        .requestMatchers(HttpMethod.GET, "/contract/customer", "/contract/*", "/request/customer").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/request").authenticated()
+                        .requestMatchers("/contract/**", "/request/**").hasRole("RENTALER")
+                        .anyRequest().authenticated())
+                .oauth2Login(oauth -> oauth
+                        .authorizationEndpoint(endpoint -> endpoint
+                                .baseUri("/oauth2/authorize")
+                                .authorizationRequestRepository(cookieAuthorizationRequestRepository()))
+                        .redirectionEndpoint(endpoint -> endpoint.baseUri("/oauth2/callback/*"))
+                        .userInfoEndpoint(endpoint -> endpoint.userService(customOAuth2UserService))
+                        .successHandler(oAuth2AuthenticationSuccessHandler)
+                        .failureHandler(oAuth2AuthenticationFailureHandler));
 
         // Add our custom Token based authentication filter
         http.addFilterBefore(tokenAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class);
+        return http.build();
     }
 }

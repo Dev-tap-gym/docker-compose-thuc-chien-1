@@ -166,6 +166,9 @@ public class AuthServiceImpl extends BaseService implements AuthService {
     @Override
     public MessageResponse changePassword(ChangePasswordRequest changePasswordRequest) {
         User user = userRepository.findById(getUserId()).orElseThrow(() -> new BadRequestException("Tài khoảng không tồn tại"));
+        if (user.getPassword() == null) {
+            throw new BadRequestException("Tài khoản đăng nhập bằng Google hoặc Facebook không có mật khẩu để đổi.");
+        }
         boolean passwordMatch = BCrypt.checkpw(changePasswordRequest.getOldPassword(), user.getPassword());
         if (!passwordMatch) {
             throw new BadRequestException("Mật khẩu cũ không chính xác");

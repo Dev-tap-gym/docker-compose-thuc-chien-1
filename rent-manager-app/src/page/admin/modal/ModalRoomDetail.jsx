@@ -14,7 +14,6 @@ import { Swiper, SwiperSlide } from 'swiper/react';
 import Map from '../map/MyMapComponent';
 import Rating from '@mui/material/Rating';
 import Stack from '@mui/material/Stack';
-import { Button, Comment, Form } from 'semantic-ui-react'
 import 'semantic-ui-css/semantic.min.css'
 import axios from 'axios';
 
@@ -292,27 +291,27 @@ const ModalRoomDetails = ({ roomId }) => {
                                 <div class="col-md-6 col-lg-4">
                                     <div class="property-agent">
                                         {/* <h4 class="title-agent">{rooms ? rooms.user.name : ""}</h4> */}
-                                        <Comment.Group>
+                                        <div className="ui comments">
                                             {comments && comments.map((comment) => (
-                                                <Comment>
-                                                    <Comment.Content style={{ padding: '1rem' }}>
+                                                <div className="comment" key={comment.id ?? comment.createdAt + comment.user.id}>
+                                                    <div className="content" style={{ padding: '1rem' }}>
                                                         <Stack spacing={1}>
                                                             <Rating name="half-rating" defaultValue={comment.rateRating} precision={0.5} readOnly />
                                                         </Stack>
                                                         {comment.user.imageUrl ?
-                                                            <Comment.Avatar src={comment.user.imageUrl} style={{ marginRight: "10px" }} />
+                                                            <div className="avatar" style={{ marginRight: "10px" }}><img src={comment.user.imageUrl} alt="" /></div>
                                                             :
-                                                            <Comment.Avatar src="../../assets/img/agent-1.jpg" style={{ marginRight: "10px" }} />
+                                                            <div className="avatar" style={{ marginRight: "10px" }}><img src="../../assets/img/agent-1.jpg" alt="" /></div>
                                                         }
-                                                        <Comment.Author as='a'>{comment.user.name}</Comment.Author>
-                                                        <Comment.Metadata>
+                                                        <a className="author">{comment.user.name}</a>
+                                                        <div className="metadata">
                                                             <div>{comment.createdAt}</div>
-                                                        </Comment.Metadata>
-                                                        <Comment.Text>{comment.content}</Comment.Text>
-                                                    </Comment.Content>
-                                                </Comment>
+                                                        </div>
+                                                        <div className="text">{comment.content}</div>
+                                                    </div>
+                                                </div>
                                             ))}
-                                        </Comment.Group>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

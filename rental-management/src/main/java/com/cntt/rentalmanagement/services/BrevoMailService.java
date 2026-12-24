@@ -1,9 +1,9 @@
 package com.cntt.rentalmanagement.services;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
@@ -41,8 +41,8 @@ public class BrevoMailService {
                             @Value("${brevo.sender-name}") String senderName,
                             @Value("${brevo.contact-to}") String contactTo,
                             @Value("${app.frontendUrl}") String frontendUrl) {
-        this.client = builder.setConnectTimeout(Duration.ofSeconds(5))
-                .setReadTimeout(Duration.ofSeconds(10)).build();
+        this.client = builder.connectTimeout(Duration.ofSeconds(5))
+                .readTimeout(Duration.ofSeconds(10)).build();
         this.apiKey = apiKey.trim();
         this.sender = sender.trim();
         this.senderName = senderName;
@@ -110,9 +110,9 @@ public class BrevoMailService {
                     && StringUtils.hasText(response.getBody().path("messageId").asText(null))) {
                 return;
             }
-            log.warn("Unexpected Brevo response (HTTP {})", response.getStatusCodeValue());
+            log.warn("Unexpected Brevo response (HTTP {})", response.getStatusCode().value());
         } catch (RestClientResponseException e) {
-            log.warn("Brevo rejected email (HTTP {})", e.getRawStatusCode());
+            log.warn("Brevo rejected email (HTTP {})", e.getStatusCode().value());
         } catch (RestClientException e) {
             log.warn("Brevo request failed ({})", e.getClass().getSimpleName());
         }

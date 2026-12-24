@@ -2,8 +2,8 @@ package com.cntt.rentalmanagement;
 
 import com.cntt.rentalmanagement.services.BrevoMailService;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.web.client.MockServerRestTemplateCustomizer;
-import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.boot.restclient.test.MockServerRestTemplateCustomizer;
+import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -76,7 +76,7 @@ class BrevoMailServiceTest {
         BrevoMailService mail = service("", "");
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> mail.sendPasswordReset("guest@example.com", "reset-token"));
-        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.getStatus());
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.getStatusCode());
         mock.getServer().verify();
     }
 
@@ -88,7 +88,7 @@ class BrevoMailServiceTest {
         for (int i = 0; i < 2; i++) {
             ResponseStatusException error = assertThrows(ResponseStatusException.class,
                     () -> mail.sendContact("Guest", "Contact", "Hello", "guest@example.com"));
-            assertEquals(HttpStatus.BAD_GATEWAY, error.getStatus());
+            assertEquals(HttpStatus.BAD_GATEWAY, error.getStatusCode());
             assertFalse(error.getMessage().contains("sensitive"));
         }
         mock.getServer().verify();

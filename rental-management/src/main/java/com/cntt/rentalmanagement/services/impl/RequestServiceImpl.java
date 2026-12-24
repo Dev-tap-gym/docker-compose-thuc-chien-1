@@ -13,7 +13,6 @@ import com.cntt.rentalmanagement.services.RequestService;
 import com.cntt.rentalmanagement.utils.MapperUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -26,8 +25,7 @@ public class RequestServiceImpl extends BaseService implements RequestService {
     private final MapperUtils mapperUtils;
     @Override
     public Page<RequireResponse> getRequestOfRentHome(String keyword, Integer pageNo, Integer pageSize) {
-        int page = pageNo == 0 ? pageNo : pageNo - 1;
-        Pageable pageable = PageRequest.of(page, pageSize);
+        Pageable pageable = pageOf(pageNo, pageSize);
         return mapperUtils.convertToResponsePage(requestRepository.searchingOfRequest(keyword,getUserId(),pageable),RequireResponse.class, pageable);
     }
 
@@ -49,14 +47,13 @@ public class RequestServiceImpl extends BaseService implements RequestService {
 
     @Override
     public Page<RequireResponse> getRequestOfCustomer(String keyword, String phone, Integer pageNo, Integer pageSize) {
-        int page = pageNo == 0 ? pageNo : pageNo - 1;
-        Pageable pageable = PageRequest.of(page, pageSize);
+        Pageable pageable = pageOf(pageNo, pageSize);
         return mapperUtils.convertToResponsePage(requestRepository.findForCustomer(getUserId(), keyword, pageable),RequireResponse.class, pageable);
     }
 
     @Override
     public MessageResponse addRequest(RequestRequest request) {
-        Room room = roomRepository.findById(request.getRoomId()).orElseThrow(() -> new BadRequestException("Thông tin phòng không tồn tại."));
+        Room room = roomRepository.findById(request.getRoomId()).filter(BaseService::isVisible).orElseThrow(() -> new BadRequestException("Thông tin phòng không tồn tại."));
         Request result = new Request(request.getNameOfRent(),request.getPhone(),request.getDescription(), room);
         result.setCustomerId(getUserId());
         result.setIsAnswer(false);

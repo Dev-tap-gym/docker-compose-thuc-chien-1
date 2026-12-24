@@ -6,7 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
-import org.springframework.messaging.handler.annotation.SendTo;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,8 +14,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.cntt.rentalmanagement.domain.models.Message;
 import com.cntt.rentalmanagement.domain.models.MessageChat;
-import com.cntt.rentalmanagement.domain.models.User;
 import com.cntt.rentalmanagement.domain.models.DTO.MessageDTO;
+import com.cntt.rentalmanagement.domain.payload.response.UserResponse;
+import com.cntt.rentalmanagement.repository.UserRepository;
 import com.cntt.rentalmanagement.secruity.CurrentUser;
 import com.cntt.rentalmanagement.secruity.UserPrincipal;
 import com.cntt.rentalmanagement.services.impl.UserServiceImpl;
@@ -25,6 +26,12 @@ public class MessageController {
     @Autowired
     private UserServiceImpl userServiceImpl;
 
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private SimpMessagingTemplate messaging;
+
 	@GetMapping("/user/message")
 	@PreAuthorize("hasRole('USER') or hasRole('RENTALER')")
     public List<MessageDTO> getMessageUser() {
@@ -33,7 +40,7 @@ public class MessageController {
 	
 	@GetMapping("/user/message/{userName}")
 //	@PreAuthorize("hasRole('USER') or hasRole('RENTALER')")
-    public List<User> findMessageUser(@CurrentUser UserPrincipal userPrincipal, @PathVariable String userName) {
+    public List<UserResponse> findMessageUser(@CurrentUser UserPrincipal userPrincipal, @PathVariable String userName) {
         return userServiceImpl.findMessageUser(userName);
     }
 	
@@ -45,13 +52,19 @@ public class MessageController {
 	
 	
 	@MessageMapping("/user/message-chat/{user}/{userId}")
-	@SendTo("/topic/messages")
-    public String addChatUser(@DestinationVariable Long user, @DestinationVariable Long userId,
+    public void addChatUser(@DestinationVariable Long user, @DestinationVariable Long userId,
                               @Payload MessageChat messageChat, java.security.Principal principal) {
-        if (!(principal instanceof org.springframework.security.core.Authentication)) return null;
+        if (!(principal instanceof org.springframework.security.core.Authentication)) return;
         UserPrincipal sender = (UserPrincipal) ((org.springframework.security.core.Authentication) principal).getPrincipal();
         if (!sender.getId().equals(user)) throw new org.springframework.security.access.AccessDeniedException("Invalid sender");
         String result = userServiceImpl.addChatUser(sender.getId(), userId, messageChat);
-        return "Gửi tin nhắn thành công!!!".equals(result) ? user + " " + userId : null;
+        if (!"Gửi tin nhắn thành công!!!".equals(result)) return;
+        // Only the two participants are told about the new message.
+        String participants = user + " " + userId;
+        messaging.convertAndSendToUser(sender.getUsername(), "/queue/messages", participants);
+        if (!user.equals(userId)) {
+            userRepository.findById(userId).ifPresent(receiver ->
+                    messaging.convertAndSendToUser(receiver.getEmail(), "/queue/messages", participants));
+        }
     }
 }

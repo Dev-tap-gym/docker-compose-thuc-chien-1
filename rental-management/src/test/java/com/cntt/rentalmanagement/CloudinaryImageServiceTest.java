@@ -70,12 +70,12 @@ class CloudinaryImageServiceTest {
     void refusesInvalidImagesAndMissingCredentials() {
         MockMultipartFile fake = new MockMultipartFile("file", "photo.png", "image/png", "not an image".getBytes(UTF_8));
         assertEquals(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-                assertThrows(ResponseStatusException.class, () -> images.uploadRoomPhoto(fake)).getStatus());
+                assertThrows(ResponseStatusException.class, () -> images.uploadRoomPhoto(fake)).getStatusCode());
         assertEquals(HttpStatus.BAD_REQUEST,
-                assertThrows(ResponseStatusException.class, () -> images.uploadAvatar(null)).getStatus());
+                assertThrows(ResponseStatusException.class, () -> images.uploadAvatar(null)).getStatusCode());
         CloudinaryImageService disabled = new CloudinaryImageService(new CloudinaryConfig().cloudinary("", "", ""));
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE,
-                assertThrows(ResponseStatusException.class, () -> disabled.uploadAvatar(photo)).getStatus());
+                assertThrows(ResponseStatusException.class, () -> disabled.uploadAvatar(photo)).getStatusCode());
     }
 
     @Test

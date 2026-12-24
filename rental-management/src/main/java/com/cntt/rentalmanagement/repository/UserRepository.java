@@ -21,14 +21,16 @@ public interface UserRepository extends JpaRepository<User, Long> , UserReposito
     @Query("select u from User u join u.roles r where r.name = com.cntt.rentalmanagement.domain.enums.RoleName.ROLE_RENTALER and u.isConfirmed = true and u.isLocked = false")
     org.springframework.data.domain.Page<User> publicOwners(org.springframework.data.domain.Pageable pageable);
 
-    @org.springframework.data.jpa.repository.Lock(javax.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     Optional<User> findByEmailTokenHash(String emailTokenHash);
 
     Optional<User> findByPhone(String phone);
 
     Boolean existsByEmail(String email);
     
-    List<User> findByName(String name);
+    List<User> findByNameIgnoreCase(String name);
+
+    long countByIsLocked(Boolean isLocked);
 
     long count();
 

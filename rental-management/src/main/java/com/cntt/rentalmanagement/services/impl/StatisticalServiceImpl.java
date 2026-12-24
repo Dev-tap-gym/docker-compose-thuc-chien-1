@@ -22,11 +22,10 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.*;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 @Service
 @RequiredArgsConstructor
@@ -40,19 +39,11 @@ public class StatisticalServiceImpl extends BaseService implements StatisticalSe
     @Override
     public TotalNumberRequest getNumberOfRentalerForStatistical() {
         User user = userRepository.findById(getUserId()).orElseThrow(() -> new BadRequestException("Tài khoản không tồn tại"));
-        int total = 0;
-        for (Contract contract : contractRepository.getAllContract(getUserId())) {
-            Duration duration = Duration.between(contract.getCreatedAt(), contract.getDeadlineContract());
-            long months = duration.toMinutes() / (60 * 24 * 30);
-            total += months * contract.getRoom().getPrice().intValue();
-        }
-
-
         TotalNumberRequest totalNumberRequest = new TotalNumberRequest();
         totalNumberRequest.setNumberOfRoom((int) roomRepository.countAllByUser(user));
         totalNumberRequest.setNumberOfEmptyRoom((int) roomRepository.countAllByStatusAndUser(RoomStatus.ROOM_RENT,user) + (int) roomRepository.countAllByStatusAndUser(RoomStatus.CHECKED_OUT,user));
-        totalNumberRequest.setNumberOfPeople((int) contractRepository.sumNumOfPeople());
-        totalNumberRequest.setRevenue(BigDecimal.valueOf(total));
+        totalNumberRequest.setNumberOfPeople((int) contractRepository.sumNumOfPeople(getUserId()));
+        totalNumberRequest.setRevenue(totalRevenue());
         return totalNumberRequest;
     }
 
@@ -62,60 +53,41 @@ public class StatisticalServiceImpl extends BaseService implements StatisticalSe
         totalNumberResponse.setNumberOfAccount((int) userRepository.count());
         totalNumberResponse.setNumberOfApprove((int) roomRepository.countByIsApprove(true));
         totalNumberResponse.setNumberOfApproving((int) roomRepository.countByIsApprove(false));
-        totalNumberResponse.setNumberOfAccountLocked((int) roomRepository.count());
+        totalNumberResponse.setNumberOfAccountLocked((int) userRepository.countByIsLocked(true));
         return totalNumberResponse;
     }
 
     @Override
     public Page<RevenueResponse> getByMonth() {
-        List<RevenueResponse> list = new ArrayList<>();
-
-        Map<YearMonth, Integer> monthTotalMap = new HashMap<>(); // Sử dụng Map để theo dõi tổng theo từng tháng
-
+        int thisYear = Year.now().getValue();
+        Map<Integer, BigDecimal> totals = new TreeMap<>();
         for (Contract contract : contractRepository.getAllContract(getUserId())) {
-            LocalDateTime endDate = contract.getCreatedAt().withMonth(12).withDayOfMonth(31);
-
-            YearMonth currentMonth = YearMonth.from(contract.getCreatedAt());
-            YearMonth endMonth = YearMonth.from(endDate);
-
-            while (currentMonth.isBefore(endMonth) || currentMonth.equals(endMonth)) {
-                int months = (int) currentMonth.until(endMonth, ChronoUnit.MONTHS);
-
-                Integer total = monthTotalMap.get(currentMonth);
-                if (total == null) {
-                    total = 0;
+            YearMonth start = YearMonth.from(contract.getCreatedAt());
+            for (long i = 0; i < leaseMonths(contract); i++) {
+                YearMonth month = start.plusMonths(i);
+                if (month.getYear() == thisYear) {
+                    totals.merge(month.getMonthValue(), contract.getRoom().getPrice(), BigDecimal::add);
                 }
-
-                total += months * contract.getRoom().getPrice().intValue();
-                monthTotalMap.put(currentMonth, total);
-
-                currentMonth = currentMonth.plusMonths(1);
             }
         }
 
-        for (Map.Entry<YearMonth, Integer> entry : monthTotalMap.entrySet()) {
+        List<RevenueResponse> list = new ArrayList<>();
+        totals.forEach((month, revenue) -> {
             RevenueResponse response = new RevenueResponse();
-            response.setMonth(entry.getKey().getMonthValue());
-            response.setRevenue(BigDecimal.valueOf(entry.getValue()));
+            response.setMonth(month);
+            response.setRevenue(revenue);
             list.add(response);
-        }
+        });
 
         return new PageImpl<>(list);
     }
 
     @Override
     public Page<CostResponse> getByCost() {
-        int total = 0;
-        for (Contract contract : contractRepository.getAllContract(getUserId())) {
-            Duration duration = Duration.between(contract.getCreatedAt(), contract.getDeadlineContract());
-            long months = duration.toMinutes() / (60 * 24 * 30);
-            total += months * contract.getRoom().getPrice().intValue();
-        }
-
         List<CostResponse> costResponses = new ArrayList<>();
         CostResponse costResponse1 = new CostResponse();
         costResponse1.setName("Doanh thu");
-        costResponse1.setCost(BigDecimal.valueOf(total));
+        costResponse1.setCost(totalRevenue());
 
         CostResponse costResponse2 = new CostResponse();
         costResponse2.setCost(maintenanceRepository.sumPriceOfMaintenance(getUserId()));
@@ -124,5 +96,15 @@ public class StatisticalServiceImpl extends BaseService implements StatisticalSe
         costResponses.add(costResponse1);
         costResponses.add(costResponse2);
         return new PageImpl<>(costResponses);
+    }
+
+    private BigDecimal totalRevenue() {
+        return contractRepository.getAllContract(getUserId()).stream()
+                .map(contract -> contract.getRoom().getPrice().multiply(BigDecimal.valueOf(leaseMonths(contract))))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static long leaseMonths(Contract contract) {
+        return Math.max(0, Duration.between(contract.getCreatedAt(), contract.getDeadlineContract()).toDays() / 30);
     }
 }

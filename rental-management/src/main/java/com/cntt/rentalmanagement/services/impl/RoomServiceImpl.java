@@ -90,16 +90,18 @@ public class RoomServiceImpl extends BaseService implements RoomService {
 
     @Override
     public Page<RoomResponse> getRoomByRentaler(String title, Integer pageNo, Integer pageSize) {
-        int page = pageNo == 0 ? pageNo : pageNo - 1;
-        Pageable pageable = PageRequest.of(page, pageSize);
-        Page<RoomResponse> result = mapperUtils.convertToResponsePage(roomRepository.searchingRoom(title, getUserId() ,pageable),RoomResponse.class,pageable);
+        Pageable pageable = pageOf(pageNo, pageSize);
         return mapperUtils.convertToResponsePage(roomRepository.searchingRoom(title, getUserId() ,pageable),RoomResponse.class,pageable);
     }
 
     @Override
     public RoomResponse getRoomById(Long id) {
-        return mapperUtils.convertToResponse(roomRepository.findById(id).orElseThrow(() ->
-                new BadRequestException("Phòng trọ này không tồn tại.")), RoomResponse.class);
+        return mapperUtils.convertToResponse(visibleRoom(id), RoomResponse.class);
+    }
+
+    private Room visibleRoom(Long id) {
+        return roomRepository.findById(id).filter(BaseService::isVisible)
+                .orElseThrow(() -> new BadRequestException("Phòng trọ này không tồn tại."));
     }
 
     @Override
@@ -130,7 +132,6 @@ public class RoomServiceImpl extends BaseService implements RoomService {
         room.setUpdatedBy(getUsername());
         room.setLocation(location);
         room.setCategory(category);
-        room.setStatus(roomRequest.getStatus());
         roomRepository.save(room);
 
         if (!CollectionUtils.isEmpty(roomRequest.getFiles())) {
@@ -166,21 +167,19 @@ public class RoomServiceImpl extends BaseService implements RoomService {
     
     @Override
     public List<CommentDTO> getAllCommentRoom(Long id){
-    	Room room = roomRepository.findById(id).get();
+    	Room room = visibleRoom(id);
     	return mapperUtils.convertToEntityList(room.getComment(), CommentDTO.class);
     }
 
     @Override
     public Page<RoomResponse> getAllRoomForAdmin(String title,Boolean approve, Integer pageNo, Integer pageSize) {
-        int page = pageNo == 0 ? pageNo : pageNo - 1;
-        Pageable pageable = PageRequest.of(page, pageSize);
+        Pageable pageable = pageOf(pageNo, pageSize);
         return mapperUtils.convertToResponsePage(roomRepository.searchingRoomForAdmin(title, approve ,pageable), RoomResponse.class, pageable);
     }
 
     @Override
     public Page<RoomResponse> getRoomByUserId(Long userId, Integer pageNo, Integer pageSize) {
-        int page = pageNo == 0 ? pageNo : pageNo - 1;
-        Pageable pageable = PageRequest.of(page, pageSize);
+        Pageable pageable = pageOf(pageNo, pageSize);
         return mapperUtils.convertToResponsePage(roomRepository.searchingRoomForCustomer(null,null,null,userId, pageable), RoomResponse.class, pageable );
     }
 
@@ -232,23 +231,29 @@ public class RoomServiceImpl extends BaseService implements RoomService {
     }
 
 	@Override
-	public String addComment(Long id, CommentDTO commentDTO) {
-		try {
-			Room room = roomRepository.findById(commentDTO.getRoom_id()).orElseThrow(() -> new BadRequestException("Phòng không còn tồn tại"));
-			User user = userRepository.findById(id).orElseThrow(() -> new BadRequestException("Người dùng không tồn tại"));
-			Rate rate = new Rate();
-			rate.setRating(commentDTO.getRateRating());
-			rate.setUser(user);
-			rate.setRoom(room);
-			Comment comment = new Comment(commentDTO.getContent(), user, room, rate);
-			commentRepository.save(comment);
-			return "Thêm bình luận thành công";
-		} catch (Exception e) {
-			return "Thêm bình luận thất bại";
+	@Transactional
+	public MessageResponse addComment(Long roomId, CommentDTO commentDTO) {
+		Room room = visibleRoom(roomId);
+		User user = getUser();
+		Double rating = commentDTO.getRateRating();
+		if (rating == null || !(rating >= 0.5 && rating <= 5)) {
+			throw new BadRequestException("Điểm đánh giá phải từ 0,5 đến 5.");
 		}
-		
+		String content = commentDTO.getContent();
+		if (content == null || content.isBlank() || content.length() > 255) {
+			throw new BadRequestException("Bình luận phải từ 1 đến 255 ký tự.");
+		}
+		if (commentRepository.existsByRoomsAndUser(room, user)) {
+			throw new BadRequestException("Bạn đã đánh giá phòng này rồi.");
+		}
+		Rate rate = new Rate();
+		rate.setRating(rating);
+		rate.setUser(user);
+		rate.setRoom(room);
+		commentRepository.save(new Comment(content, user, room, rate));
+		return MessageResponse.builder().message("Thêm bình luận thành công").build();
 	}
-	
+
 	private User getUser() {
         return userRepository.findById(getUserId()).orElseThrow(() -> new BadRequestException("Người dùng không tồn tại"));
     }

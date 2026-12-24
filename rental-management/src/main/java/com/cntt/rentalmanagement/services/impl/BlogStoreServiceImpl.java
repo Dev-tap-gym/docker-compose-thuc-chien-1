@@ -15,7 +15,6 @@ import com.cntt.rentalmanagement.services.BlogStoreService;
 import com.cntt.rentalmanagement.utils.MapperUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -31,7 +30,7 @@ public class BlogStoreServiceImpl extends BaseService implements BlogStoreServic
     @Override
     public MessageResponse saveBlog(BlogStoreRequest storeRequest) {
         User customer = userRepository.findById(getUserId()).orElseThrow(() -> new BadRequestException("Tài khoảng không tồn tại"));
-        Room room = roomRepository.findById(storeRequest.getRoomId()).orElseThrow(() -> new BadRequestException("Thông tin phòng không tồn tại."));
+        Room room = roomRepository.findById(storeRequest.getRoomId()).filter(BaseService::isVisible).orElseThrow(() -> new BadRequestException("Thông tin phòng không tồn tại."));
         Optional<BlogStore> blogStore = blogStoreRepository.findByRoomAndUser(room, customer);
         if (blogStore.isPresent()) {
             throw new BadRequestException("Bài đăng đã được lưu.");
@@ -45,8 +44,7 @@ public class BlogStoreServiceImpl extends BaseService implements BlogStoreServic
 
     @Override
     public Page<BlogStoreResponse> getPageOfBlog(Integer pageNo, Integer pageSize) {
-        int page = pageNo == 0 ? pageNo : pageNo - 1;
-        Pageable pageable = PageRequest.of(page, pageSize);
+        Pageable pageable = pageOf(pageNo, pageSize);
         return mapperUtils.convertToResponsePage(blogStoreRepository.getPageOfBlogStore(getUserId(), pageable),BlogStoreResponse.class, pageable);
     }
 }

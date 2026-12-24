@@ -3,51 +3,32 @@
     "version": "0.1.0",
     "private": true,
     "dependencies": {
-        "@emotion/react": "^11.11.1",
-        "@emotion/styled": "^11.11.0",
-        "@mui/material": "^5.14.5",
-        "@mui/styled-engine": "^5.13.2",
-        "@react-google-maps/api": "^2.19.2",
-        "axios": "^1.4.0",
-        "chart.js": "^4.3.3",
-        "jwt-decode": "^3.1.2",
-        "net": "^1.0.2",
-        "react": "^18.2.0",
-        "react-alice-carousel": "^2.7.1",
-        "react-chartjs-2": "^5.2.0",
-        "react-dom": "^18.2.0",
-        "react-router-dom": "^6.14.2",
-        "react-scripts": "5.0.1",
-        "react-toastify": "^9.1.3",
+        "@emotion/react": "^11.14.0",
+        "@emotion/styled": "^11.14.1",
+        "@mui/material": "^9.6.0",
+        "@react-google-maps/api": "^2.20.8",
+        "@stomp/stompjs": "^7.2.0",
+        "axios": "^1.23.0",
+        "chart.js": "^4.6.3",
+        "jwt-decode": "^4.0.0",
+        "react": "^19.3.1",
+        "react-chartjs-2": "^6.0.2",
+        "react-dom": "^19.3.1",
+        "react-router-dom": "^7.18.8",
+        "react-toastify": "^11.2.0",
         "semantic-ui-css": "^2.5.0",
-        "semantic-ui-react": "^2.1.4",
         "sockjs-client": "^1.6.1",
-        "stompjs": "^2.3.3",
-        "swiper": "^10.0.4",
-        "xlsx": "^0.18.5"
+        "swiper": "^14.5.0",
+        "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
     },
     "scripts": {
-        "start": "react-scripts start",
-        "build": "react-scripts build",
-        "test": "react-scripts test",
-        "eject": "react-scripts eject"
+        "start": "vite",
+        "build": "vite build",
+        "preview": "vite preview"
     },
-    "eslintConfig": {
-        "extends": [
-            "react-app",
-            "react-app/jest"
-        ]
-    },
-    "browserslist": {
-        "production": [
-            ">0.2%",
-            "not dead",
-            "not op_mini all"
-        ],
-        "development": [
-            "last 1 chrome version",
-            "last 1 firefox version",
-            "last 1 safari version"
-        ]
+    "type": "module",
+    "devDependencies": {
+        "@vitejs/plugin-react": "latest",
+        "vite": "latest"
     }
 }

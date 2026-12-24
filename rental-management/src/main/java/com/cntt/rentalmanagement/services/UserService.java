@@ -6,6 +6,7 @@ import com.cntt.rentalmanagement.domain.models.Message;
 import com.cntt.rentalmanagement.domain.models.MessageChat;
 import com.cntt.rentalmanagement.domain.models.User;
 import com.cntt.rentalmanagement.domain.models.DTO.MessageDTO;
+import com.cntt.rentalmanagement.domain.payload.response.UserResponse;
 
 public interface UserService {
 
@@ -15,7 +16,7 @@ public interface UserService {
 
 	MessageDTO toMessageDTO(User user, Message message);
 
-	List<User> findMessageUser(String userName);
+	List<UserResponse> findMessageUser(String userName);
 
 	Message getMessageChatUser(Long userId, Long guestId);
 

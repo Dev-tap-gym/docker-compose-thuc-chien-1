@@ -5,8 +5,8 @@ import com.cntt.rentalmanagement.repository.RoomRepository;
 import com.cntt.rentalmanagement.services.BlogService;
 import com.cntt.rentalmanagement.utils.MapperUtils;
 import lombok.RequiredArgsConstructor;
+import com.cntt.rentalmanagement.services.BaseService;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -20,15 +20,13 @@ public class BlogServiceImpl implements BlogService {
     private final MapperUtils mapperUtils;
     @Override
     public Page<RoomResponse> getAllRoomForAdmin(String title,Boolean approve, Integer pageNo, Integer pageSize) {
-        int page = pageNo == 0 ? pageNo : pageNo - 1;
-        Pageable pageable = PageRequest.of(page, pageSize);
+        Pageable pageable = BaseService.pageOf(pageNo, pageSize);
         return mapperUtils.convertToResponsePage(roomRepository.searchingRoomForAdmin(title, approve ,pageable), RoomResponse.class, pageable);
     }
 
     @Override
     public Page<RoomResponse> getAllRoomForCustomer(String title, BigDecimal price,Long categoryId, Integer pageNo, Integer pageSize) {
-        int page = pageNo == 0 ? pageNo : pageNo - 1;
-        Pageable pageable = PageRequest.of(page, pageSize);
+        Pageable pageable = BaseService.pageOf(pageNo, pageSize);
         return mapperUtils.convertToResponsePage(roomRepository.searchingRoomForCustomer(title,price,categoryId,null,pageable),RoomResponse.class,pageable);
     }
 }

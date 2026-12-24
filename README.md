@@ -34,8 +34,8 @@ Tên miền triển khai dự kiến: https://nhatro.tavantien.io.vn
 
 | Phần | Công nghệ |
 |---|---|
-| Frontend | React 18, React Router 6, Semantic UI React, MUI, Bootstrap, Chart.js, Google Maps API, SockJS + STOMP |
-| Backend | Spring Boot 2.7 (Java 11), Spring Security, JWT, OAuth2 (Google, Facebook), Spring Data JPA / Hibernate, WebSocket, Brevo API |
+| Frontend | React 19, Vite 8, React Router 7, Semantic UI CSS, MUI, Bootstrap, Chart.js, Google Maps API, SockJS + STOMP |
+| Backend | Spring Boot 4.2 (Java 21), Spring Security, JWT, OAuth2 (Google, Facebook), Spring Data JPA / Hibernate, WebSocket, Brevo API |
 | Cơ sở dữ liệu | MySQL 8 |
 | Triển khai | Docker Compose cho ứng dụng và MySQL, Nginx và Certbot trên VPS |
 
@@ -131,7 +131,7 @@ Giữ API ở `127.0.0.1:18081`. Nginx trên VPS ghi đè `X-Forwarded-For` bằ
 
 ## Chạy trên máy để phát triển
 
-Yêu cầu: Java 11+, Node.js 18+, MySQL 8.
+Yêu cầu: Java 21+, Node.js 22.12+, MySQL 8.
 
 **Backend** (cổng 8080; database `rental_home` tự tạo khi chạy lần đầu):
 

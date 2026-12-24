@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import jwtDecode from "jwt-decode";
+import { jwtDecode } from "jwt-decode";
 import "../style.css";
 
 const Message = ({ message, scrollToLast }) => {

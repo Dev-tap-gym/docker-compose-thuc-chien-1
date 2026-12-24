@@ -4,11 +4,9 @@ import Header from "../../common/Header";
 import Footer from "../../common/Footer";
 import axios from "axios"; // Import axios for making API requests
 import { Swiper, SwiperSlide } from 'swiper/react';
-import "react-alice-carousel/lib/alice-carousel.css";
 import { Navigation } from 'swiper/modules';
 import Rating from '@mui/material/Rating';
 import Stack from '@mui/material/Stack';
-import { Button, Comment, Form } from 'semantic-ui-react'
 import 'semantic-ui-css/semantic.min.css'
 import Map from "../rentaler/map/MyMapComponent";
 import { saveBlog, sendRoomInquiry } from "../../services/fetch/ApiUtils";
@@ -427,31 +425,31 @@ class RentailHomeDetail extends Component {
                                         <div class="col-md-6 col-lg-4">
                                             <div class="property-agent">
                                                 {/* <h4 class="title-agent">{rooms ? rooms.user.name : ""}</h4> */}
-                                                <Comment.Group>
+                                                <div className="ui comments">
                                                     {comments && comments.map((comment) => (
-                                                        <Comment>
-                                                            <Comment.Content style={{ padding: '1rem' }}>
+                                                        <div className="comment" key={comment.id ?? comment.createdAt + comment.user.id}>
+                                                            <div className="content" style={{ padding: '1rem' }}>
                                                                 <Stack spacing={1}>
                                                                     <Rating name="half-rating" defaultValue={comment.rateRating} precision={0.5} readOnly />
                                                                 </Stack>
                                                                 {comment.user.imageUrl ?
-                                                                    <Comment.Avatar src={comment.user.imageUrl} style={{ marginRight: "10px" }} />
+                                                                    <div className="avatar" style={{ marginRight: "10px" }}><img src={comment.user.imageUrl} alt="" /></div>
                                                                     :
-                                                                    <Comment.Avatar src="../../assets/img/agent-1.jpg" style={{ marginRight: "10px" }} />
+                                                                    <div className="avatar" style={{ marginRight: "10px" }}><img src="../../assets/img/agent-1.jpg" alt="" /></div>
                                                                 }
-                                                                <Comment.Author as='a'>{comment.user.name}</Comment.Author>
-                                                                <Comment.Metadata>
+                                                                <a className="author">{comment.user.name}</a>
+                                                                <div className="metadata">
                                                                     <div>{comment.createdAt}</div>
-                                                                </Comment.Metadata>
-                                                                <Comment.Text>{comment.content}</Comment.Text>
-                                                            </Comment.Content>
-                                                        </Comment>
+                                                                </div>
+                                                                <div className="text">{comment.content}</div>
+                                                            </div>
+                                                        </div>
                                                     ))}
-                                                </Comment.Group>
+                                                </div>
                                                 {this.props.authenticated ?
                                                     <>
                                                         {showCommentForm ? (
-                                                            <Form onSubmit={this.handleSubmitComment}>
+                                                            <form className="ui form" onSubmit={this.handleSubmitComment}>
                                                                 <h1>Đánh giá chất lượng</h1>
                                                                 <Stack spacing={1}>
                                                                     <Rating
@@ -464,24 +462,26 @@ class RentailHomeDetail extends Component {
                                                                     />
                                                                 </Stack>
                                                                 <h1></h1>
-                                                                <Form.TextArea
-                                                                    label="Chất lượng nhà trọ"
+                                                                <div className="field">
+                                                                    <label htmlFor="commentContent">Chất lượng nhà trọ</label>
+                                                                    <textarea id="commentContent" rows="3"
                                                                     placeholder="Để lại cảm nhận của bạn tại đây...."
                                                                     value={content}
                                                                     onChange={(event) =>
                                                                         this.setState({ content: event.target.value })
                                                                     }
                                                                 />
+                                                                    </div>
                                                                 <div className="col-md-12 mt-3">
-                                                                    <Button
+                                                                    <button
                                                                         type="submit"
-                                                                        className="btn btn-a"
+                                                                        className="ui button btn btn-a"
                                                                         disabled={submittingComment}
                                                                     >
                                                                         {submittingComment ? "Đang gửi..." : "Bình luận"}
-                                                                    </Button>
+                                                                    </button>
                                                                 </div>
-                                                            </Form>
+                                                            </form>
                                                         ) : (
                                                             <div class="col-md-12 mt-3">
                                                                 <button onClick={() => this.setState({ showCommentForm: true })} class="btn btn-a">Thêm bình luận</button>

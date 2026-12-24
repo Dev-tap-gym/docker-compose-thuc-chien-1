@@ -13,7 +13,7 @@ import { ACCESS_TOKEN } from "./constants/Connect";
 import LoadingIndicator from "./common/LoadingIndicator";
 import { useEffect } from "react";
 import { ToastContainer, toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+;
 import Signup from "./page/signup/Signup";
 import OAuth2RedirectHandler from './oauth2/OAuth2RedirectHandler';
 import NotFound from './common/NotFound';
@@ -66,46 +66,37 @@ function App() {
   const [loading, setLoading] = useState(true);
 
   const loadCurrentlyLoggedInUser = () => {
-    getCurrentUser()
+    return getCurrentUser()
       .then(response => {
         setCurrentUser(response);
         setUsername(response.name);
         setRole(response.roles[0].name);
         setAuthenticated(true);
-        setLoading(false);
         console.log(response)
         console.log({ authenticated, username, currentUser, role, loading });
-      }).catch(error => {
-        setLoading(false);
-      });
+      }).catch(() => {});
   }
 
   const loadCurrentlyLoggedInRetanler = () => {
-    getCurrentRentaler()
+    return getCurrentRentaler()
       .then(response => {
         setCurrentUser(response);
         setUsername(response.name);
         setRole(response.roles[0].name);
         setAuthenticated(true);
-        setLoading(false);
         console.log({ authenticated, username, currentUser, role, loading });
-      }).catch(error => {
-        setLoading(false);
-      });
+      }).catch(() => {});
   }
 
   const loadCurrentlyLoggedInAdmin = () => {
-    getCurrentAdmin()
+    return getCurrentAdmin()
       .then(response => {
         setCurrentUser(response);
         setUsername(response.name);
         setRole(response.roles[0].name);
         setAuthenticated(true);
-        setLoading(false);
         console.log({ authenticated, username, currentUser, role, loading });
-      }).catch(error => {
-        setLoading(false);
-      });
+      }).catch(() => {});
   }
 
   const handleLogout = () => {
@@ -122,9 +113,9 @@ function App() {
   }
 
   useEffect(() => {
-    loadCurrentlyLoggedInUser();
-    loadCurrentlyLoggedInRetanler();
-    loadCurrentlyLoggedInAdmin();
+    // An account has one role, so two of these always fail. Wait for all before deciding.
+    Promise.all([loadCurrentlyLoggedInUser(), loadCurrentlyLoggedInRetanler(), loadCurrentlyLoggedInAdmin()])
+      .then(() => setLoading(false));
   }, []);
 
   if (loading) {

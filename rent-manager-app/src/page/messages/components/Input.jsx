@@ -1,9 +1,9 @@
 import { API_BASE_URL } from "../../../constants/Connect";
 import React, { useState, useEffect } from "react";
-import jwtDecode from "jwt-decode";
+import { jwtDecode } from "jwt-decode";
 import { useUserContext } from "../context/UserContext";
 import SockJS from 'sockjs-client';
-import Stomp from 'stompjs';
+import { Stomp } from '@stomp/stompjs';
 import '../style.css'
 
 const Input = () => {
@@ -41,8 +41,7 @@ const Input = () => {
 
   useEffect(() => {
     // Tạo kết nối WebSocket tới server
-    const socket = new SockJS(API_BASE_URL + "/ws");
-    const stompClient = Stomp.over(socket);
+    const stompClient = Stomp.over(() => new SockJS(API_BASE_URL + "/ws"));
 
     // Kết nối tới WebSocket server
     stompClient.debug = () => {};

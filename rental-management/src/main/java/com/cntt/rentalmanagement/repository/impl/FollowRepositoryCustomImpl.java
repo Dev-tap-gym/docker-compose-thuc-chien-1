@@ -1,7 +1,6 @@
 package com.cntt.rentalmanagement.repository.impl;
 
 import com.cntt.rentalmanagement.domain.models.Follow;
-import com.cntt.rentalmanagement.domain.models.Room;
 import com.cntt.rentalmanagement.repository.BaseRepository;
 import com.cntt.rentalmanagement.repository.FollowRepositoryCustom;
 import org.springframework.data.domain.Page;

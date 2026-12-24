@@ -1,7 +1,6 @@
 package com.cntt.rentalmanagement.repository.impl;
 
 import com.cntt.rentalmanagement.domain.models.BlogStore;
-import com.cntt.rentalmanagement.domain.models.Follow;
 import com.cntt.rentalmanagement.repository.BaseRepository;
 import com.cntt.rentalmanagement.repository.BlogStoreRepositoryCustom;
 import org.springframework.data.domain.Page;

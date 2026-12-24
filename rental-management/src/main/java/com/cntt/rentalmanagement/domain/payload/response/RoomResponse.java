@@ -1,10 +1,7 @@
 package com.cntt.rentalmanagement.domain.payload.response;
 
-import com.cntt.rentalmanagement.domain.enums.RoomStatus;
-import com.cntt.rentalmanagement.domain.payload.request.AssetRequest;
 import lombok.Getter;
 import lombok.Setter;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

@@ -1,7 +1,6 @@
 package com.cntt.rentalmanagement.repository.impl;
 
 import com.cntt.rentalmanagement.domain.models.Request;
-import com.cntt.rentalmanagement.domain.models.Room;
 import com.cntt.rentalmanagement.repository.BaseRepository;
 import com.cntt.rentalmanagement.repository.RequestCustomRepository;
 import org.springframework.data.domain.Page;
@@ -46,28 +45,4 @@ public class RequestCustomRepositoryImpl implements RequestCustomRepository {
         return BaseRepository.getPagedNativeQuery(em,strSelectQuery, strCountQuery, params, pageable, Request.class);
     }
 
-    @Override
-    public Page<Request> searchingOfRequest(String keyword, String phone, Pageable pageable) {
-        StringBuilder strQuery = new StringBuilder();
-        strQuery.append(FROM_REQUEST);
-        strQuery.append(INNER_JOIN_ROOM);
-        strQuery.append(" where 1=1");
-        Map<String, Object> params = new HashMap<>();
-        if (!keyword.isEmpty() && Objects.nonNull(keyword)){
-            strQuery.append(" AND (r.name like :keyword OR ro.title like :keyword) ");
-            params.put("keyword", "%"+keyword+"%");
-        }
-
-        if (Objects.nonNull(phone) && !phone.isEmpty()) {
-            strQuery.append(" AND r.phone_number = :phone");
-            params.put("phone", phone);
-        }
-
-        String strSelectQuery = "SELECT r.* " + strQuery;
-
-        String strCountQuery = "SELECT COUNT(DISTINCT r.id)" + strQuery;
-
-        return BaseRepository.getPagedNativeQuery(em,strSelectQuery, strCountQuery, params, pageable, Request.class);
-
-    }
 }

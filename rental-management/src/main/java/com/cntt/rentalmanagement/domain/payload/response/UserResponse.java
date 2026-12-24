@@ -1,6 +1,5 @@
 package com.cntt.rentalmanagement.domain.payload.response;
 
-import com.cntt.rentalmanagement.domain.models.Role;
 import lombok.Getter;
 import lombok.Setter;
 

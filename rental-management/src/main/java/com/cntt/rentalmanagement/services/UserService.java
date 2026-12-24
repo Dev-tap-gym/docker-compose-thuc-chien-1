@@ -14,8 +14,6 @@ public interface UserService {
 
 	List<MessageDTO> getMessageUser();
 
-	MessageDTO toMessageDTO(User user, Message message);
-
 	List<UserResponse> findMessageUser(String userName);
 
 	Message getMessageChatUser(Long userId, Long guestId);

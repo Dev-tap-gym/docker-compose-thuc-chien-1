@@ -2,7 +2,6 @@ package com.cntt.rentalmanagement.services.impl;
 
 import com.cntt.rentalmanagement.domain.enums.RoomStatus;
 import com.cntt.rentalmanagement.domain.models.Contract;
-import com.cntt.rentalmanagement.domain.models.Room;
 import com.cntt.rentalmanagement.domain.models.User;
 import com.cntt.rentalmanagement.domain.payload.request.TotalNumberRequest;
 import com.cntt.rentalmanagement.domain.payload.response.CostResponse;

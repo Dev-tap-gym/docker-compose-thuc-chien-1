@@ -1,6 +1,5 @@
 package com.cntt.rentalmanagement.services.impl;
 
-import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -22,7 +21,6 @@ import com.cntt.rentalmanagement.domain.models.Room;
 import com.cntt.rentalmanagement.domain.models.RoomMedia;
 import com.cntt.rentalmanagement.domain.models.User;
 import com.cntt.rentalmanagement.domain.models.DTO.CommentDTO;
-import com.cntt.rentalmanagement.domain.models.DTO.MessageDTO;
 import com.cntt.rentalmanagement.domain.payload.request.AssetRequest;
 import com.cntt.rentalmanagement.domain.payload.request.RoomRequest;
 import com.cntt.rentalmanagement.domain.payload.response.MessageResponse;
@@ -181,20 +179,6 @@ public class RoomServiceImpl extends BaseService implements RoomService {
     public Page<RoomResponse> getRoomByUserId(Long userId, Integer pageNo, Integer pageSize) {
         Pageable pageable = pageOf(pageNo, pageSize);
         return mapperUtils.convertToResponsePage(roomRepository.searchingRoomForCustomer(null,null,null,userId, pageable), RoomResponse.class, pageable );
-    }
-
-    private List<RoomResponse> sortRooms(List<RoomResponse> rooms, String typeSort) {
-        if ("Thời gian: Mới đến cũ".equals(typeSort)) {
-            rooms.sort(Comparator.comparing(RoomResponse::getCreatedAt).reversed());
-        } else if ("Thời gian: Cũ đến mới".equals(typeSort)) {
-            rooms.sort(Comparator.comparing(RoomResponse::getCreatedAt));
-        } else if ("Giá: Thấp đến cao".equals(typeSort)) {
-            rooms.sort(Comparator.comparing(RoomResponse::getPrice));
-        } else if ("Giá: Cao đến thấp".equals(typeSort)) {
-            rooms.sort(Comparator.comparing(RoomResponse::getPrice).reversed());
-        }
-        
-        return rooms;
     }
 
 

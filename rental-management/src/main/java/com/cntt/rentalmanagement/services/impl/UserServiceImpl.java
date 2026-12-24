@@ -13,7 +13,6 @@ import com.cntt.rentalmanagement.domain.models.MessageChat;
 import com.cntt.rentalmanagement.domain.models.User;
 import com.cntt.rentalmanagement.domain.models.DTO.MessageDTO;
 import com.cntt.rentalmanagement.domain.payload.response.UserResponse;
-import com.cntt.rentalmanagement.exception.ResourceNotFoundException;
 import com.cntt.rentalmanagement.repository.MessageChatRepository;
 import com.cntt.rentalmanagement.repository.MessageRepository;
 import com.cntt.rentalmanagement.repository.UserRepository;
@@ -34,22 +33,6 @@ public class UserServiceImpl extends BaseService implements UserService{
 	@Autowired
 	MessageChatRepository messageChatRepository;
 	
-	@Override
-	public MessageDTO toMessageDTO(User user, Message message) {
-		String userName = "";
-		String imageUrl = "";
-		String last_message_text = ""; 
-		if (message.getReceiver().getEmail().equals(user.getEmail())) {
-			userName = message.getSender().getName();
-			imageUrl = message.getSender().getImageUrl();
-		}
-		else {
-			userName = message.getReceiver().getName();
-			imageUrl = message.getReceiver().getImageUrl();
-		}
-		last_message_text = message.getContent().get(message.getContent().size()-1).getContent();
-		return new MessageDTO(1L,userName, imageUrl, last_message_text);
-	}
 	@Override
 	public String updateUser(User user) {
 		try {

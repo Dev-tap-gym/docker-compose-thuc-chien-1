@@ -57,9 +57,7 @@ cloudinary:
   api-key: ${CLOUDINARY_API_KEY:}
   api-secret: ${CLOUDINARY_API_SECRET:}
 file:
-  uploadDir: ${UPLOAD_DIR:/hdd/data/photographer/upload/}
-  tempExportExcel: /hdd/data/photographer/tmp/
-  libreOfficePath: /hdd/setup/libreoffice/opt/libreoffice6.4/program/
+  uploadDir: ${UPLOAD_DIR:uploads/}
 app:
   publicUrl: ${APP_PUBLIC_URL:http://localhost:8080}
   frontendUrl: ${APP_FRONTEND_URL:http://localhost:3000}

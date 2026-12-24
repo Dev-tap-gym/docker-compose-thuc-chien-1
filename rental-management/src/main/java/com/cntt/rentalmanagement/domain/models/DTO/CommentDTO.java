@@ -2,7 +2,6 @@ package com.cntt.rentalmanagement.domain.models.DTO;
 
 import java.time.LocalDateTime;
 
-import com.cntt.rentalmanagement.domain.models.User;
 import com.cntt.rentalmanagement.domain.payload.response.UserResponse;
 
 import lombok.AllArgsConstructor;

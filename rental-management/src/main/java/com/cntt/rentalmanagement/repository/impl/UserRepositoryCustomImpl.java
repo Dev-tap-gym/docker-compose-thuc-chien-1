@@ -1,6 +1,5 @@
 package com.cntt.rentalmanagement.repository.impl;
 
-import com.cntt.rentalmanagement.domain.models.Room;
 import com.cntt.rentalmanagement.domain.models.User;
 import com.cntt.rentalmanagement.repository.BaseRepository;
 import com.cntt.rentalmanagement.repository.UserRepositoryCustom;
@@ -10,9 +9,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.PersistenceContext;
-import jakarta.persistence.Query;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -43,11 +40,4 @@ public class UserRepositoryCustomImpl implements UserRepositoryCustom {
         return BaseRepository.getPagedNativeQuery(em,strSelectQuery, strCountQuery, params, pageable, User.class);
     }
 
-    @Override
-    public void deleteRoleOfAccount(Long userId) {
-        String queryString = "DELETE FROM user_roles WHERE user_id = :userId ";
-        Query nativeQuery = em.createNativeQuery(queryString);
-        nativeQuery.setParameter("userId", userId);
-        nativeQuery.executeUpdate();
-    }
 }

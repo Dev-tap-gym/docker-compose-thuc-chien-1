@@ -11,5 +11,4 @@ public interface ContractRepositoryCustom {
 
     List<Contract> getAllContract(Long userId);
 
-    Page<Contract> searchingContact(String phone, Pageable pageable);
 }

@@ -1,6 +1,5 @@
 package com.cntt.rentalmanagement.controller;
 
-import com.cntt.rentalmanagement.domain.payload.response.RoomResponse;
 import com.cntt.rentalmanagement.services.MaintenanceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -8,7 +7,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController

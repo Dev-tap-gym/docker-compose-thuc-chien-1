@@ -6,7 +6,6 @@ import com.cntt.rentalmanagement.domain.payload.response.RevenueResponse;
 import com.cntt.rentalmanagement.domain.payload.response.TotalNumberResponse;
 import org.springframework.data.domain.Page;
 
-import java.util.List;
 
 public interface StatisticalService {
     TotalNumberRequest getNumberOfRentalerForStatistical();

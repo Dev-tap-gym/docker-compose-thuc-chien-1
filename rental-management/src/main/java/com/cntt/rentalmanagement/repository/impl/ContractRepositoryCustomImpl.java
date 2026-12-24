@@ -1,7 +1,6 @@
 package com.cntt.rentalmanagement.repository.impl;
 
 import com.cntt.rentalmanagement.domain.models.Contract;
-import com.cntt.rentalmanagement.domain.models.Room;
 import com.cntt.rentalmanagement.repository.BaseRepository;
 import com.cntt.rentalmanagement.repository.ContractRepositoryCustom;
 import org.springframework.data.domain.Page;
@@ -70,23 +69,4 @@ public class ContractRepositoryCustomImpl implements ContractRepositoryCustom {
         return BaseRepository.getResultListNativeQuery(em,strSelectQuery, params, Contract.class);
     }
 
-    @Override
-    public Page<Contract> searchingContact(String phone, Pageable pageable) {
-        StringBuilder strQuery = new StringBuilder();
-        strQuery.append(FROM_CONTRACT);
-        strQuery.append(INNER_JOIN_ROOM);
-        strQuery.append(" where 1=1");
-
-        Map<String, Object> params = new HashMap<>();
-
-        if (Objects.nonNull(phone) && !phone.isEmpty()) {
-            strQuery.append(" AND c.phone = :phone");
-            params.put("phone", phone);
-        }
-
-        String strSelectQuery = "SELECT c.* " + strQuery;
-
-        String strCountQuery = "SELECT COUNT(DISTINCT c.id)" + strQuery;
-        return BaseRepository.getPagedNativeQuery(em,strSelectQuery, strCountQuery, params, pageable, Contract.class);
-    }
 }

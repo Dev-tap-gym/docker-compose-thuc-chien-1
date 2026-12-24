@@ -1,7 +1,6 @@
 package com.cntt.rentalmanagement.services.impl;
 
 import org.springframework.beans.factory.annotation.Value;
-import com.cntt.rentalmanagement.domain.enums.LockedStatus;
 import com.cntt.rentalmanagement.domain.models.Maintenance;
 import com.cntt.rentalmanagement.domain.models.Room;
 import com.cntt.rentalmanagement.domain.payload.response.MaintenanceResponse;
